@@ -14,8 +14,8 @@ interface CircularGaugeProps {
 }
 
 export const CircularGauge: React.FC<CircularGaugeProps> = ({
-  size = 128,
-  strokeWidth = 9,
+  size = 112,
+  strokeWidth = 5,
   percent,
   accentColor,
   primaryText,
@@ -25,8 +25,7 @@ export const CircularGauge: React.FC<CircularGaugeProps> = ({
   const clamped = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  // 260-degree cockpit arc
-  const arcFraction = 260 / 360;
+  const arcFraction = 240 / 360;
   const arcLength = circumference * arcFraction;
   const filledLength = arcLength * (clamped / 100);
   const gapLength = circumference - arcLength;
@@ -34,19 +33,17 @@ export const CircularGauge: React.FC<CircularGaugeProps> = ({
   return (
     <View style={[styles.container, { width: size, height: size }]}>
       <Svg width={size} height={size} style={styles.svg}>
-        {/* Background Track Arc */}
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={COLORS.border}
+          stroke={COLORS.borderLight}
           strokeWidth={strokeWidth}
           fill="none"
           strokeDasharray={`${arcLength} ${gapLength}`}
-          strokeLinecap="round"
-          transform={`rotate(140 ${size / 2} ${size / 2})`}
+          strokeLinecap="butt"
+          transform={`rotate(150 ${size / 2} ${size / 2})`}
         />
-        {/* Active Progress Arc */}
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -55,8 +52,8 @@ export const CircularGauge: React.FC<CircularGaugeProps> = ({
           strokeWidth={strokeWidth}
           fill="none"
           strokeDasharray={`${filledLength} ${circumference}`}
-          strokeLinecap="round"
-          transform={`rotate(140 ${size / 2} ${size / 2})`}
+          strokeLinecap="butt"
+          transform={`rotate(150 ${size / 2} ${size / 2})`}
         />
       </Svg>
 
@@ -81,18 +78,19 @@ const styles = StyleSheet.create({
   center: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 6,
+    paddingTop: 4,
   },
   primaryValue: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
   },
   secondaryLabel: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '500',
     color: COLORS.textSecondary,
     marginTop: 2,
-    letterSpacing: 0.6,
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -442,13 +442,13 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
 
         {status !== 'connected' ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="desktop-outline" size={46} color={COLORS.cyan} />
+            <Ionicons name="desktop-outline" size={32} color={COLORS.textMuted} />
             <Text style={styles.emptyTitle}>ПК не подключён</Text>
             <Text style={styles.emptySub}>
-              Подключитесь к LegionLink PC Agent, чтобы видеть экран ноутбука и управлять мышью и клавиатурой с iPhone.
+              Подключитесь к LegionLink PC Agent, чтобы видеть экран ноутбука и управлять мышью и клавиатурой.
             </Text>
             <Pressable onPress={onOpenConnect} style={styles.connectBtn}>
-              <Ionicons name="qr-code-outline" size={17} color={COLORS.bg} />
+              <Ionicons name="qr-code-outline" size={16} color={COLORS.bg} />
               <Text style={styles.connectBtnText}>Подключить ПК</Text>
             </Pressable>
           </View>
@@ -476,7 +476,7 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
               <View style={styles.toolbarActions}>
                 {monitors.length > 1 && (
                   <Pressable onPress={switchMonitor} style={styles.iconToolBtn}>
-                    <Ionicons name="albums-outline" size={15} color={COLORS.cyan} />
+                    <Ionicons name="albums-outline" size={14} color={COLORS.textPrimary} />
                     <Text style={styles.iconToolText}>#{activeMonitor}</Text>
                   </Pressable>
                 )}
@@ -488,13 +488,13 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
                   >
                     <Ionicons
                       name="search-outline"
-                      size={15}
-                      color={zoomScale > 1 ? COLORS.cyan : COLORS.textSecondary}
+                      size={14}
+                      color={zoomScale > 1 ? COLORS.bg : COLORS.textSecondary}
                     />
                     <Text
                       style={[
                         styles.iconToolText,
-                        zoomScale > 1 && { color: COLORS.cyan },
+                        zoomScale > 1 && { color: COLORS.bg },
                       ]}
                     >
                       {zoomScale}×
@@ -547,7 +547,7 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
                     />
                   ) : (
                     <View style={styles.loadingOverlay}>
-                      <ActivityIndicator color={COLORS.cyan} size="large" />
+                      <ActivityIndicator color={COLORS.textSecondary} size="large" />
                       <Text style={styles.loadingText}>Запуск трансляции экрана...</Text>
                     </View>
                   )}
@@ -573,8 +573,8 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
               >
                 <Ionicons
                   name="finger-print-outline"
-                  size={16}
-                  color={controlMode === 'touch' ? COLORS.cyan : COLORS.textSecondary}
+                  size={15}
+                  color={controlMode === 'touch' ? COLORS.bg : COLORS.textSecondary}
                 />
                 <Text style={[styles.modeBtnText, controlMode === 'touch' && styles.modeBtnTextActive]}>
                   Экран (Touch)
@@ -591,8 +591,8 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
               >
                 <Ionicons
                   name="tablet-landscape-outline"
-                  size={16}
-                  color={controlMode === 'trackpad' ? COLORS.cyan : COLORS.textSecondary}
+                  size={15}
+                  color={controlMode === 'trackpad' ? COLORS.bg : COLORS.textSecondary}
                 />
                 <Text
                   style={[styles.modeBtnText, controlMode === 'trackpad' && styles.modeBtnTextActive]}
@@ -657,17 +657,17 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
                   style={[
                     styles.mouseBtn,
                     dragHoldMode && {
-                      backgroundColor: COLORS.cyanSoft,
-                      borderColor: COLORS.cyan,
+                      backgroundColor: COLORS.textPrimary,
+                      borderColor: COLORS.textPrimary,
                     },
                   ]}
                 >
                   <Ionicons
                     name="move-outline"
-                    size={15}
-                    color={dragHoldMode ? COLORS.cyan : COLORS.textPrimary}
+                    size={14}
+                    color={dragHoldMode ? COLORS.bg : COLORS.textPrimary}
                   />
-                  <Text style={[styles.mouseBtnText, dragHoldMode && { color: COLORS.cyan }]}>
+                  <Text style={[styles.mouseBtnText, dragHoldMode && { color: COLORS.bg }]}>
                     Drag
                   </Text>
                 </Pressable>
@@ -704,9 +704,8 @@ export const RemoteDesktopScreen: React.FC<RemoteDesktopScreenProps> = ({ onOpen
               </View>
             ) : !showKeyboard ? (
               <View style={styles.touchHintBox}>
-                <Ionicons name="information-circle-outline" size={16} color={COLORS.cyan} />
                 <Text style={styles.touchHintText}>
-                  Тап = ЛКМ · Двойной тап = 2×Клик · Удержание = ПКМ · Кнопка Drag = перетаскивание
+                  Тап — ЛКМ · Двойной тап — 2×Клик · Удержание — ПКМ · Drag — перетаскивание
                 </Text>
               </View>
             ) : null}
@@ -791,29 +790,31 @@ const styles = StyleSheet.create({
   headerLeft: { flex: 1 },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 19,
-    fontWeight: '900',
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   subtitle: {
     color: COLORS.textSecondary,
     fontSize: 11,
     marginTop: 2,
-    fontWeight: '600',
+    fontWeight: '400',
+    fontVariant: ['tabular-nums'],
   },
   emptyCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 28,
+    padding: 24,
     alignItems: 'center',
-    gap: 12,
-    marginTop: 24,
+    gap: 10,
+    marginTop: 20,
   },
   emptyTitle: {
     color: COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
     color: COLORS.textSecondary,
@@ -824,17 +825,17 @@ const styles = StyleSheet.create({
   connectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.cyan,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    gap: 7,
+    backgroundColor: COLORS.textPrimary,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     marginTop: 6,
   },
   connectBtnText: {
     color: COLORS.bg,
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 13,
+    fontWeight: '600',
   },
   toolbarRow: {
     flexDirection: 'row',
@@ -845,7 +846,7 @@ const styles = StyleSheet.create({
   qualityGroup: {
     flexDirection: 'row',
     backgroundColor: COLORS.surface,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 2,
@@ -853,18 +854,20 @@ const styles = StyleSheet.create({
   qualityChip: {
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 8,
+    borderRadius: 6,
   },
   qualityChipActive: {
-    backgroundColor: COLORS.cyanSoft,
+    backgroundColor: COLORS.surfaceElevated,
   },
   qualityText: {
     color: COLORS.textSecondary,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   qualityTextActive: {
-    color: COLORS.cyan,
+    color: COLORS.textPrimary,
+    fontWeight: '600',
   },
   toolbarActions: {
     flexDirection: 'row',
@@ -877,28 +880,29 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 9,
+    borderColor: COLORS.border,
+    borderRadius: 6,
     paddingHorizontal: 9,
     paddingVertical: 6,
   },
   iconToolBtnActive: {
-    borderColor: COLORS.cyan,
-    backgroundColor: COLORS.cyanSoft,
+    borderColor: COLORS.textPrimary,
+    backgroundColor: COLORS.textPrimary,
   },
   iconToolBtnWarn: {
-    borderColor: COLORS.amber,
+    borderColor: 'rgba(229, 160, 13, 0.45)',
     backgroundColor: COLORS.amberSoft,
   },
   iconToolText: {
     color: COLORS.textPrimary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   screenShell: {
-    backgroundColor: '#05070B',
-    borderRadius: 14,
-    borderWidth: 1.5,
+    backgroundColor: '#050506',
+    borderRadius: 8,
+    borderWidth: 1,
     borderColor: COLORS.borderLight,
     overflow: 'hidden',
   },
@@ -907,7 +911,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   viewportBox: {
-    backgroundColor: '#05070B',
+    backgroundColor: '#050506',
     position: 'relative',
     alignSelf: 'center',
   },
@@ -924,7 +928,7 @@ const styles = StyleSheet.create({
   loadingText: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   pausedBadge: {
     position: 'absolute',
@@ -933,22 +937,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(11, 13, 18, 0.86)',
+    backgroundColor: 'rgba(12, 12, 14, 0.88)',
     borderWidth: 1,
-    borderColor: COLORS.amber,
-    borderRadius: 999,
-    paddingHorizontal: 12,
+    borderColor: 'rgba(229, 160, 13, 0.5)',
+    borderRadius: 6,
+    paddingHorizontal: 10,
     paddingVertical: 5,
   },
   pausedText: {
     color: COLORS.amber,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   modeBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   modeBtn: {
     flex: 1,
@@ -959,34 +963,35 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 11,
-    paddingVertical: 9,
+    borderRadius: 8,
+    paddingVertical: 8,
   },
   modeBtnActive: {
-    backgroundColor: COLORS.surfaceElevated,
-    borderColor: 'rgba(0, 212, 255, 0.45)',
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
   },
   modeBtnText: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   modeBtnTextActive: {
-    color: COLORS.textPrimary,
+    color: COLORS.bg,
+    fontWeight: '600',
   },
   kbToggleBtn: {
-    width: 44,
-    height: 38,
-    borderRadius: 11,
+    width: 40,
+    height: 36,
+    borderRadius: 8,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   kbToggleBtnActive: {
-    backgroundColor: COLORS.cyan,
-    borderColor: COLORS.cyan,
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
   },
   mouseActionRow: {
     flexDirection: 'row',
@@ -1001,22 +1006,22 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingVertical: 9,
   },
   mouseBtnText: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   scrollBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 8,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1024,10 +1029,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 140,
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 10,
+    borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
@@ -1036,63 +1040,60 @@ const styles = StyleSheet.create({
   trackpadHint: {
     color: COLORS.textMuted,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
     textAlign: 'center',
   },
   touchHintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 9,
   },
   touchHintText: {
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
     fontSize: 11,
     lineHeight: 16,
-    flex: 1,
+    textAlign: 'center',
   },
   keyboardPanel: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     padding: 10,
     gap: 8,
   },
   textInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   textInput: {
     flex: 1,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderRadius: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
     color: COLORS.textPrimary,
     fontSize: 14,
   },
   pasteTextBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 8,
     backgroundColor: COLORS.green,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sendTextBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    backgroundColor: COLORS.cyan,
+    width: 38,
+    height: 38,
+    borderRadius: 8,
+    backgroundColor: COLORS.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1103,15 +1104,15 @@ const styles = StyleSheet.create({
   keyChip: {
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 8,
-    paddingHorizontal: 11,
+    borderColor: COLORS.border,
+    borderRadius: 6,
+    paddingHorizontal: 10,
     paddingVertical: 7,
   },
   keyChipText: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   pressed: {
     backgroundColor: COLORS.surfacePressed,

@@ -10,13 +10,13 @@ interface ProgressBarProps {
 
 export const ProgressBar: React.FC<ProgressBarProps> = ({
   percent,
-  color = COLORS.cyan,
-  height = 8,
+  color = COLORS.textPrimary,
+  height = 5,
 }) => {
   const clamped = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
 
   return (
-    <View style={[styles.track, { height, borderRadius: height / 2 }]}>
+    <View style={[styles.track, { height, borderRadius: 2 }]}>
       <View
         style={[
           styles.fill,
@@ -24,8 +24,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
             width: `${clamped}%`,
             backgroundColor: color,
             height,
-            borderRadius: height / 2,
-            shadowColor: color,
+            borderRadius: 2,
           },
         ]}
       />
@@ -36,12 +35,8 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
 const styles = StyleSheet.create({
   track: {
     width: '100%',
-    backgroundColor: '#1E2536',
+    backgroundColor: COLORS.surfacePressed,
     overflow: 'hidden',
   },
-  fill: {
-    shadowOpacity: 0.55,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 0 },
-  },
+  fill: {},
 });

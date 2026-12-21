@@ -242,17 +242,17 @@ class DashboardWindowController:
             import tkinter as tk
             from PIL import ImageTk
 
-            BG = "#0B0D12"
-            CARD = "#131722"
-            ELEV = "#181E2E"
-            BORDER = "#232B3E"
-            CYAN = "#00D4FF"
-            RED = "#FF2A4B"
-            GREEN = "#10B981"
-            AMBER = "#F59E0B"
-            TEXT = "#F8FAFC"
-            MUTED = "#94A3B8"
-            DIM = "#64748B"
+            BG = "#0C0C0E"
+            CARD = "#141416"
+            ELEV = "#1C1C1F"
+            BORDER = "#26262A"
+            CYAN = "#4C9AFF"
+            RED = "#E5484D"
+            GREEN = "#30A46C"
+            AMBER = "#E5A00D"
+            TEXT = "#F4F4F5"
+            MUTED = "#A1A1AA"
+            DIM = "#686870"
 
             root = tk.Tk()
             self._root = root
@@ -288,15 +288,14 @@ class DashboardWindowController:
 
             brand_box = tk.Frame(header, bg=CARD)
             brand_box.pack(side="left", padx=16)
-            tk.Label(brand_box, text="LEGION", font=("Segoe UI", 16, "bold"), fg=TEXT, bg=CARD).pack(side="left")
-            tk.Label(brand_box, text="LINK", font=("Segoe UI", 16, "bold"), fg=CYAN, bg=CARD).pack(side="left")
+            tk.Label(brand_box, text="LegionLink", font=("Segoe UI", 14, "bold"), fg=TEXT, bg=CARD).pack(side="left")
             tk.Label(
                 brand_box,
-                text="  ● СЕРВЕР АКТИВЕН",
-                font=("Segoe UI", 9, "bold"),
+                text="  ● Активен",
+                font=("Segoe UI", 9),
                 fg=GREEN,
                 bg=CARD,
-            ).pack(side="left", padx=(10, 0))
+            ).pack(side="left", padx=(8, 0))
 
             # Quick header toggle buttons
             hdr_btns = tk.Frame(header, bg=CARD)
@@ -314,22 +313,22 @@ class DashboardWindowController:
             if admin_active:
                 tk.Label(
                     hdr_btns,
-                    text="🛡 АДМИН",
-                    font=("Segoe UI", 9, "bold"),
+                    text="Админ",
+                    font=("Segoe UI", 9),
                     fg=GREEN,
-                    bg="#0F2A24",
+                    bg="#13221A",
                     padx=9,
                     pady=5,
                 ).pack(side="left", padx=4)
             else:
                 tk.Button(
                     hdr_btns,
-                    text="🛡 От Админа",
+                    text="Запуск от Админа",
                     command=_elevate_now,
-                    font=("Segoe UI", 9, "bold"),
-                    bg="#2A1219",
+                    font=("Segoe UI", 9),
+                    bg="#241517",
                     fg=RED,
-                    activebackground="#3D1722",
+                    activebackground="#321B1E",
                     relief="flat",
                     cursor="hand2",
                     padx=10,
@@ -341,16 +340,16 @@ class DashboardWindowController:
 
             def _refresh_header_toggles() -> None:
                 inet_on = bool(self.tunnel and self.tunnel.is_running())
-                inet_btn_var.set("Интернет: ВКЛ" if inet_on else "Интернет: ВЫКЛ")
+                inet_btn_var.set("Интернет: вкл" if inet_on else "Интернет: выкл")
                 inet_btn.configure(
-                    bg="#0F2A24" if inet_on else ELEV,
+                    bg="#13221A" if inet_on else ELEV,
                     fg=GREEN if inet_on else MUTED,
                 )
                 auto_on = is_autostart_enabled()
-                auto_btn_var.set("Автозапуск: ВКЛ" if auto_on else "Автозапуск: ВЫКЛ")
+                auto_btn_var.set("Автозапуск: вкл" if auto_on else "Автозапуск: выкл")
                 auto_btn.configure(
-                    bg="#102536" if auto_on else ELEV,
-                    fg=CYAN if auto_on else MUTED,
+                    bg=ELEV,
+                    fg=TEXT if auto_on else MUTED,
                 )
 
             def _toggle_inet() -> None:
@@ -442,9 +441,9 @@ class DashboardWindowController:
 
             tk.Label(
                 left_col,
-                text="ПОДКЛЮЧЕНИЕ IPHONE",
+                text="Подключение устройства",
                 font=("Segoe UI", 10, "bold"),
-                fg=CYAN,
+                fg=TEXT,
                 bg=CARD,
             ).pack(anchor="w", padx=16, pady=(14, 2))
             tk.Label(
@@ -455,7 +454,7 @@ class DashboardWindowController:
                 bg=CARD,
             ).pack(anchor="w", padx=16, pady=(0, 10))
 
-            qr_frame = tk.Frame(left_col, bg="#FFFFFF", highlightthickness=2, highlightbackground=CYAN)
+            qr_frame = tk.Frame(left_col, bg="#FFFFFF", highlightthickness=1, highlightbackground=BORDER)
             qr_frame.pack(pady=4)
             qr_label = tk.Label(qr_frame, bg="#FFFFFF")
             qr_label.pack(padx=8, pady=8)
@@ -492,7 +491,7 @@ class DashboardWindowController:
             tk.Label(info_box, text="PIN-ТОКЕН БЕЗОПАСНОСТИ", font=("Segoe UI", 8, "bold"), fg=DIM, bg=BG).pack(
                 anchor="w", padx=12
             )
-            tk.Label(info_box, textvariable=pin_var, font=("Consolas", 19, "bold"), fg=CYAN, bg=BG).pack(
+            tk.Label(info_box, textvariable=pin_var, font=("Consolas", 18, "bold"), fg=TEXT, bg=BG).pack(
                 anchor="w", padx=12, pady=(0, 8)
             )
 
@@ -573,10 +572,10 @@ class DashboardWindowController:
                 qr_btn_row,
                 text="Новый PIN",
                 command=_regen_pin,
-                font=("Segoe UI", 9, "bold"),
-                bg="#2A1219",
+                font=("Segoe UI", 9),
+                bg="#241517",
                 fg=RED,
-                activebackground="#3D1722",
+                activebackground="#321B1E",
                 relief="flat",
                 cursor="hand2",
                 pady=7,
@@ -597,7 +596,7 @@ class DashboardWindowController:
 
             chdr = tk.Frame(clients_card, bg=CARD)
             chdr.pack(fill="x", padx=14, pady=(10, 6))
-            tk.Label(chdr, text="ПОДКЛЮЧЁННЫЕ УСТРОЙСТВА", font=("Segoe UI", 9, "bold"), fg=CYAN, bg=CARD).pack(
+            tk.Label(chdr, text="Подключённые устройства", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
                 side="left"
             )
             clients_count_lbl = tk.Label(
@@ -627,7 +626,7 @@ class DashboardWindowController:
 
             shdr = tk.Frame(speed_card, bg=CARD)
             shdr.pack(fill="x", padx=14, pady=(10, 8))
-            tk.Label(shdr, text="SPEEDTEST (КАНАЛ ДЛЯ ANYDESK / ИНТЕРНЕТА)", font=("Segoe UI", 9, "bold"), fg=CYAN, bg=CARD).pack(
+            tk.Label(shdr, text="Тест канала (Интернет / Экран)", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
                 side="left"
             )
 
@@ -680,9 +679,9 @@ class DashboardWindowController:
                 text="Тест скорости",
                 command=_start_speedtest,
                 font=("Segoe UI", 9, "bold"),
-                bg=CYAN,
+                bg=TEXT,
                 fg=BG,
-                activebackground="#38BDF8",
+                activebackground="#D4D4D8",
                 relief="flat",
                 cursor="hand2",
                 padx=12,
@@ -693,7 +692,7 @@ class DashboardWindowController:
             metrics_row = tk.Frame(speed_card, bg=CARD)
             metrics_row.pack(fill="x", padx=14, pady=(0, 6))
             for idx, (title, var, color) in enumerate(
-                [("PING", ping_var, AMBER), ("СКАЧИВАНИЕ (DL)", dl_var, CYAN), ("ОТДАЧА (UL)", ul_var, GREEN)]
+                [("PING", ping_var, TEXT), ("СКАЧИВАНИЕ (DL)", dl_var, TEXT), ("ОТДАЧА (UL)", ul_var, TEXT)]
             ):
                 box = tk.Frame(metrics_row, bg=BG, highlightthickness=1, highlightbackground=BORDER)
                 box.pack(side="left", expand=True, fill="x", padx=(0 if idx == 0 else 6, 0))
@@ -715,11 +714,11 @@ class DashboardWindowController:
 
             thdr = tk.Frame(tel_card, bg=CARD)
             thdr.pack(fill="x", padx=14, pady=(10, 6))
-            tk.Label(thdr, text="СОСТОЯНИЕ НОУТБУКА И РЕЖИМ LEGION", font=("Segoe UI", 9, "bold"), fg=CYAN, bg=CARD).pack(
+            tk.Label(thdr, text="Состояние ПК и режим Legion", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
                 side="left"
             )
             llt_badge_var = tk.StringVar(value="")
-            tk.Label(thdr, textvariable=llt_badge_var, font=("Segoe UI", 8, "bold"), fg=GREEN, bg=CARD).pack(
+            tk.Label(thdr, textvariable=llt_badge_var, font=("Segoe UI", 8), fg=MUTED, bg=CARD).pack(
                 side="right"
             )
 
@@ -750,15 +749,15 @@ class DashboardWindowController:
                 threading.Thread(target=_run, daemon=True).start()
 
             for label_txt, mkey, fg_c in [
-                ("Quiet (Тихий)", "quiet", CYAN),
-                ("Balanced (Баланс)", "balanced", "#3B82F6"),
-                ("Performance (Турбо)", "performance", RED),
+                ("Quiet · Тихий", "quiet", CYAN),
+                ("Balanced · Баланс", "balanced", TEXT),
+                ("Performance · Турбо", "performance", RED),
             ]:
                 tk.Button(
                     mode_row,
                     text=label_txt,
                     command=lambda k=mkey: _set_mode(k),
-                    font=("Segoe UI", 9, "bold"),
+                    font=("Segoe UI", 9),
                     bg=ELEV,
                     fg=fg_c,
                     activebackground=BORDER,
@@ -771,7 +770,7 @@ class DashboardWindowController:
             log_card = tk.Frame(right_col, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
             log_card.pack(fill="both", expand=True)
 
-            tk.Label(log_card, text="ЖУРНАЛ СОБЫТИЙ", font=("Segoe UI", 9, "bold"), fg=CYAN, bg=CARD).pack(
+            tk.Label(log_card, text="Журнал событий", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
                 anchor="w", padx=14, pady=(8, 4)
             )
             log_box = tk.Text(

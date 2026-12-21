@@ -61,7 +61,7 @@ function parseQrPayload(raw: string): PCProfile | null {
 }
 
 const MODE_OPTIONS: Array<{ key: ConnectionMode; label: string; icon: keyof typeof Ionicons.glyphMap }> = [
-  { key: 'auto', label: 'Авто', icon: 'sparkles-outline' },
+  { key: 'auto', label: 'Авто', icon: 'swap-horizontal-outline' },
   { key: 'lan', label: 'Wi-Fi', icon: 'wifi-outline' },
   { key: 'internet', label: 'Интернет', icon: 'globe-outline' },
 ];
@@ -199,32 +199,24 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Header Branding */}
+        {/* Header */}
         <View style={styles.brandRow}>
           <View style={styles.logoMark}>
             <Text style={styles.logoLetter}>L</Text>
             <View style={styles.logoAccentDot} />
           </View>
           <View style={{ flex: 1 }}>
-            <View style={styles.brandTitleRow}>
-              <Text style={styles.brandWhite}>LEGION</Text>
-              <Text style={styles.brandCyan}>LINK</Text>
-            </View>
-            <Text style={styles.brandSub}>Список ПК · Wi-Fi и Интернет (4G / 5G)</Text>
+            <Text style={styles.brandTitle}>LegionLink</Text>
+            <Text style={styles.brandSub}>Устройства · Wi-Fi и Интернет</Text>
           </View>
         </View>
 
-        {/* 3-way Segment Switcher: Мои ПК | QR-код | Вручную */}
+        {/* 3-way Segment Switcher */}
         <View style={styles.segmentWrap}>
           <Pressable
             onPress={() => setTabMode('list')}
             style={[styles.segmentBtn, tabMode === 'list' && styles.segmentBtnActive]}
           >
-            <Ionicons
-              name="laptop-outline"
-              size={16}
-              color={tabMode === 'list' ? COLORS.cyan : COLORS.textSecondary}
-            />
             <Text style={[styles.segmentText, tabMode === 'list' && styles.segmentTextActive]}>
               Мои ПК ({savedProfiles.length})
             </Text>
@@ -237,13 +229,8 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
             }}
             style={[styles.segmentBtn, tabMode === 'qr' && styles.segmentBtnActive]}
           >
-            <Ionicons
-              name="qr-code-outline"
-              size={16}
-              color={tabMode === 'qr' ? COLORS.cyan : COLORS.textSecondary}
-            />
             <Text style={[styles.segmentText, tabMode === 'qr' && styles.segmentTextActive]}>
-              + QR
+              QR-код
             </Text>
           </Pressable>
 
@@ -251,11 +238,6 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
             onPress={handleNewManual}
             style={[styles.segmentBtn, tabMode === 'manual' && styles.segmentBtnActive]}
           >
-            <Ionicons
-              name="add-circle-outline"
-              size={16}
-              color={tabMode === 'manual' ? COLORS.cyan : COLORS.textSecondary}
-            />
             <Text style={[styles.segmentText, tabMode === 'manual' && styles.segmentTextActive]}>
               Вручную
             </Text>
@@ -275,10 +257,10 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
           <View style={styles.listSection}>
             {savedProfiles.length === 0 ? (
               <View style={styles.emptyCard}>
-                <Ionicons name="desktop-outline" size={44} color={COLORS.cyan} />
-                <Text style={styles.emptyTitle}>Список ПК пуст</Text>
+                <Ionicons name="desktop-outline" size={32} color={COLORS.textMuted} />
+                <Text style={styles.emptyTitle}>Нет сохранённых ПК</Text>
                 <Text style={styles.emptySub}>
-                  Отсканируйте QR-код из системного трея на ноутбуке или добавьте ПК вручную — можно сохранить сколько угодно компьютеров и переключаться в 1 клик.
+                  Отсканируйте QR-код в приложении на ПК или добавьте компьютер вручную.
                 </Text>
                 <View style={styles.emptyBtnRow}>
                   <Pressable
@@ -288,7 +270,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                     }}
                     style={[styles.primaryBtn, { flex: 1, marginTop: 0 }]}
                   >
-                    <Ionicons name="qr-code-outline" size={17} color={COLORS.bg} />
+                    <Ionicons name="qr-code-outline" size={16} color={COLORS.bg} />
                     <Text style={styles.primaryBtnText}>Сканировать QR</Text>
                   </Pressable>
                 </View>
@@ -321,8 +303,8 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                           >
                             <Ionicons
                               name="laptop-outline"
-                              size={19}
-                              color={isConnectedHere ? COLORS.green : COLORS.cyan}
+                              size={18}
+                              color={isConnectedHere ? COLORS.green : COLORS.textSecondary}
                             />
                           </View>
                           <View style={{ flex: 1 }}>
@@ -346,7 +328,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                             ) : null}
                             {pc.remoteUrl ? (
                               <Text style={styles.pcRemote} numberOfLines={1}>
-                                🌐 {pc.remoteUrl.replace(/^https?:\/\//i, '')}
+                                Web: {pc.remoteUrl.replace(/^https?:\/\//i, '')}
                               </Text>
                             ) : null}
                           </View>
@@ -400,13 +382,12 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                             >
                               {isConnectingHere ? (
                                 <>
-                                  <ActivityIndicator size="small" color={COLORS.cyan} />
+                                  <ActivityIndicator size="small" color={COLORS.textPrimary} />
                                   <Text style={styles.quickReconnectText}>Отмена</Text>
                                 </>
                               ) : (
                                 <>
-                                  <Ionicons name="flash-outline" size={16} color={COLORS.cyan} />
-                                  <Text style={styles.quickReconnectText}>Авто</Text>
+                                  <Text style={styles.quickReconnectText}>Подключить</Text>
                                 </>
                               )}
                             </Pressable>
@@ -417,10 +398,10 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                                   connect({ ...pc, mode: 'lan' });
                                 }}
-                                style={styles.quickReconnectBtn}
+                                style={styles.secondaryConnectBtn}
                               >
-                                <Ionicons name="wifi-outline" size={15} color={COLORS.cyan} />
-                                <Text style={styles.quickReconnectText}>Wi-Fi</Text>
+                                <Ionicons name="wifi-outline" size={14} color={COLORS.textSecondary} />
+                                <Text style={styles.secondaryConnectText}>Wi-Fi</Text>
                               </Pressable>
                             ) : null}
 
@@ -430,10 +411,10 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                                   connect({ ...pc, mode: 'internet' });
                                 }}
-                                style={styles.webQuickBtn}
+                                style={styles.secondaryConnectBtn}
                               >
-                                <Ionicons name="globe-outline" size={15} color={COLORS.green} />
-                                <Text style={styles.webQuickText}>4G</Text>
+                                <Ionicons name="globe-outline" size={14} color={COLORS.green} />
+                                <Text style={[styles.secondaryConnectText, { color: COLORS.green }]}>4G</Text>
                               </Pressable>
                             ) : null}
                           </>
@@ -450,8 +431,8 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                   }}
                   style={styles.addAnotherBtn}
                 >
-                  <Ionicons name="add-circle-outline" size={19} color={COLORS.cyan} />
-                  <Text style={styles.addAnotherText}>Добавить ещё один ПК по QR-коду</Text>
+                  <Ionicons name="add" size={17} color={COLORS.textSecondary} />
+                  <Text style={styles.addAnotherText}>Добавить ПК по QR-коду</Text>
                 </Pressable>
               </>
             )}
@@ -463,12 +444,12 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
           <View style={styles.card}>
             {!permission ? (
               <View style={styles.cameraFallback}>
-                <ActivityIndicator color={COLORS.cyan} />
+                <ActivityIndicator color={COLORS.textSecondary} />
                 <Text style={styles.fallbackText}>Проверка прав доступа к камере...</Text>
               </View>
             ) : !permission.granted ? (
               <View style={styles.cameraFallback}>
-                <Ionicons name="camera-outline" size={44} color={COLORS.cyan} />
+                <Ionicons name="camera-outline" size={34} color={COLORS.textMuted} />
                 <Text style={styles.fallbackTitle}>Нужен доступ к камере</Text>
                 <Text style={styles.fallbackText}>
                   Разрешите камеру, чтобы быстро добавить ПК по QR-коду из системного трея.
@@ -508,7 +489,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                   </Pressable>
                   {scanned && (
                     <Pressable onPress={() => setScanned(false)} style={styles.rescanPill}>
-                      <Ionicons name="refresh" size={15} color={COLORS.cyan} />
+                      <Ionicons name="refresh" size={14} color={COLORS.textPrimary} />
                       <Text style={styles.rescanText}>Сканировать снова</Text>
                     </Pressable>
                   )}
@@ -552,8 +533,8 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ onConnected }) => 
                   >
                     <Ionicons
                       name={opt.icon}
-                      size={15}
-                      color={active ? COLORS.cyan : COLORS.textSecondary}
+                      size={14}
+                      color={active ? COLORS.bg : COLORS.textSecondary}
                     />
                     <Text style={[styles.connModeText, active && styles.connModeTextActive]}>
                       {opt.label}
@@ -633,54 +614,45 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   scrollContent: {
     padding: 16,
-    paddingBottom: 112,
-    gap: 14,
+    paddingBottom: 96,
+    gap: 12,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    marginTop: 4,
+    gap: 12,
+    marginTop: 2,
+    marginBottom: 2,
   },
   logoMark: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
+    width: 38,
+    height: 38,
+    borderRadius: 8,
     backgroundColor: COLORS.surface,
-    borderWidth: 1.5,
-    borderColor: COLORS.cyan,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logoLetter: {
-    color: COLORS.white,
-    fontSize: 22,
-    fontWeight: '900',
+    color: COLORS.textPrimary,
+    fontSize: 18,
+    fontWeight: '700',
   },
   logoAccentDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 7,
-    height: 7,
-    borderRadius: 2,
+    top: 6,
+    right: 6,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: COLORS.red,
   },
-  brandTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  brandWhite: {
-    color: COLORS.white,
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 1.4,
-  },
-  brandCyan: {
-    color: COLORS.cyan,
-    fontSize: 21,
-    fontWeight: '900',
-    letterSpacing: 1.4,
+  brandTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   brandSub: {
     color: COLORS.textSecondary,
@@ -690,65 +662,62 @@ const styles = StyleSheet.create({
   segmentWrap: {
     flexDirection: 'row',
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    padding: 4,
+    borderRadius: 8,
+    padding: 3,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   segmentBtn: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: 8,
+    borderRadius: 6,
   },
   segmentBtnActive: {
     backgroundColor: COLORS.surfaceElevated,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 212, 255, 0.35)',
   },
   segmentText: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   segmentTextActive: {
     color: COLORS.textPrimary,
+    fontWeight: '600',
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     backgroundColor: COLORS.redSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 75, 0.45)',
-    borderRadius: 12,
-    padding: 12,
+    borderColor: 'rgba(229, 72, 77, 0.35)',
+    borderRadius: 8,
+    padding: 11,
   },
   errorText: {
-    color: '#FDA4AF',
-    fontSize: 13,
-    fontWeight: '600',
+    color: '#FCA5A5',
+    fontSize: 12,
+    fontWeight: '500',
     flex: 1,
   },
   listSection: {
-    gap: 12,
+    gap: 10,
   },
   emptyCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 24,
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
   emptyTitle: {
     color: COLORS.textPrimary,
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
     color: COLORS.textSecondary,
@@ -763,15 +732,14 @@ const styles = StyleSheet.create({
   },
   pcCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 17,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
     gap: 12,
   },
   pcCardActive: {
-    borderColor: 'rgba(16, 185, 129, 0.55)',
-    backgroundColor: '#121B22',
+    borderColor: COLORS.borderLight,
   },
   pcCardTop: {
     flexDirection: 'row',
@@ -783,15 +751,15 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 10,
   },
   pcIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 8,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -802,8 +770,8 @@ const styles = StyleSheet.create({
   },
   pcName: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '600',
     flexShrink: 1,
   },
   onlineChip: {
@@ -811,31 +779,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: COLORS.greenSoft,
-    borderRadius: 999,
-    paddingHorizontal: 7,
+    borderRadius: 4,
+    paddingHorizontal: 6,
     paddingVertical: 2,
   },
   onlineDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: COLORS.green,
   },
   onlineChipText: {
     color: COLORS.green,
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   pcMeta: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   pcRemote: {
-    color: COLORS.green,
+    color: COLORS.textMuted,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '400',
     marginTop: 2,
   },
   cardToolIcons: {
@@ -843,9 +812,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   smallIconBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
+    width: 28,
+    height: 28,
+    borderRadius: 6,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -854,21 +823,21 @@ const styles = StyleSheet.create({
   },
   pcActionsRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 7,
   },
   openDashBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    backgroundColor: COLORS.cyan,
-    borderRadius: 11,
-    paddingVertical: 10,
+    gap: 6,
+    backgroundColor: COLORS.textPrimary,
+    borderRadius: 8,
+    paddingVertical: 9,
   },
   openDashText: {
     color: COLORS.bg,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   disconnectSmallBtn: {
     flexDirection: 'row',
@@ -877,84 +846,83 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: COLORS.redSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 75, 0.4)',
-    borderRadius: 11,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    borderColor: 'rgba(229, 72, 77, 0.35)',
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
   },
   quickReconnectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    backgroundColor: COLORS.cyanSoft,
+    gap: 6,
+    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: 'rgba(0, 212, 255, 0.4)',
-    borderRadius: 11,
-    paddingVertical: 10,
+    borderColor: COLORS.borderLight,
+    borderRadius: 8,
+    paddingVertical: 9,
   },
   quickReconnectText: {
-    color: COLORS.cyan,
+    color: COLORS.textPrimary,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '500',
   },
-  webQuickBtn: {
+  secondaryConnectBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: COLORS.greenSoft,
+    backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.45)',
-    borderRadius: 11,
-    paddingVertical: 10,
-    paddingHorizontal: 13,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingVertical: 9,
+    paddingHorizontal: 11,
   },
-  webQuickText: {
-    color: COLORS.green,
+  secondaryConnectText: {
+    color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   disconnectText: {
     color: COLORS.red,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '600',
   },
   addAnotherBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0, 212, 255, 0.35)',
+    gap: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     borderStyle: 'dashed',
-    backgroundColor: 'rgba(0, 212, 255, 0.05)',
-    paddingVertical: 14,
+    paddingVertical: 12,
     marginTop: 2,
   },
   addAnotherText: {
-    color: COLORS.cyan,
+    color: COLORS.textSecondary,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 16,
+    padding: 14,
     gap: 10,
   },
   formHeaderTitle: {
     color: COLORS.textPrimary,
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '600',
     marginBottom: 2,
   },
   connModeRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
     marginBottom: 2,
   },
   connModeChip: {
@@ -965,25 +933,26 @@ const styles = StyleSheet.create({
     gap: 5,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 10,
-    paddingVertical: 9,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingVertical: 8,
   },
   connModeChipActive: {
-    backgroundColor: COLORS.cyanSoft,
-    borderColor: COLORS.cyan,
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
   },
   connModeText: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   connModeTextActive: {
-    color: COLORS.cyan,
+    color: COLORS.bg,
+    fontWeight: '600',
   },
   cameraWrap: {
-    height: 290,
-    borderRadius: 14,
+    height: 280,
+    borderRadius: 8,
     overflow: 'hidden',
     backgroundColor: '#000',
     position: 'relative',
@@ -995,20 +964,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   reticleBox: {
-    width: 200,
-    height: 200,
+    width: 196,
+    height: 196,
     position: 'relative',
   },
   corner: {
     position: 'absolute',
-    width: 28,
-    height: 28,
-    borderColor: COLORS.cyan,
+    width: 24,
+    height: 24,
+    borderColor: COLORS.white,
   },
-  cornerTL: { top: 0, left: 0, borderTopWidth: 3.5, borderLeftWidth: 3.5, borderTopLeftRadius: 8 },
-  cornerTR: { top: 0, right: 0, borderTopWidth: 3.5, borderRightWidth: 3.5, borderTopRightRadius: 8 },
-  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 3.5, borderLeftWidth: 3.5, borderBottomLeftRadius: 8 },
-  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 3.5, borderRightWidth: 3.5, borderBottomRightRadius: 8 },
+  cornerTL: { top: 0, left: 0, borderTopWidth: 2.5, borderLeftWidth: 2.5, borderTopLeftRadius: 4 },
+  cornerTR: { top: 0, right: 0, borderTopWidth: 2.5, borderRightWidth: 2.5, borderTopRightRadius: 4 },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 4 },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 4 },
   cameraControls: {
     position: 'absolute',
     bottom: 12,
@@ -1019,46 +988,46 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   camActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(11, 13, 18, 0.78)',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(12, 12, 14, 0.8)',
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   camActionBtnActive: {
-    backgroundColor: COLORS.cyan,
-    borderColor: COLORS.cyan,
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
   },
   rescanPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(11, 13, 18, 0.85)',
+    backgroundColor: 'rgba(12, 12, 14, 0.85)',
     borderWidth: 1,
-    borderColor: COLORS.cyan,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
+    borderColor: COLORS.borderLight,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 6,
   },
   rescanText: {
-    color: COLORS.cyan,
+    color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   cameraFallback: {
-    height: 240,
+    height: 220,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 10,
     paddingHorizontal: 16,
   },
   fallbackTitle: {
     color: COLORS.textPrimary,
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '600',
   },
   fallbackText: {
     color: COLORS.textSecondary,
@@ -1067,54 +1036,55 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   hintText: {
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 17,
   },
   inputLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.7,
-    marginBottom: 3,
+    fontSize: 11,
+    fontWeight: '500',
+    letterSpacing: 0.3,
+    marginBottom: 2,
   },
   input: {
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderRadius: 12,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '400',
   },
   rowInputs: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   portWrap: { flex: 1 },
   pinWrap: { flex: 1.6 },
   pinInput: {
-    letterSpacing: 4,
-    color: COLORS.cyan,
-    fontWeight: '800',
+    letterSpacing: 3,
+    color: COLORS.textPrimary,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.cyan,
-    borderRadius: 13,
-    paddingVertical: 13,
-    paddingHorizontal: 18,
+    gap: 7,
+    backgroundColor: COLORS.textPrimary,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     marginTop: 4,
   },
   primaryBtnText: {
     color: COLORS.bg,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '600',
   },
 });

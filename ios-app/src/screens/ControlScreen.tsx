@@ -110,8 +110,8 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>Управление Legion</Text>
-          <Text style={styles.subtitle}>Охлаждение, питание, звук и медиа</Text>
+          <Text style={styles.title}>Управление</Text>
+          <Text style={styles.subtitle}>Охлаждение, звук и питание ПК</Text>
         </View>
         <StatusBadge status={status} latencyMs={latencyMs} onPress={onOpenConnect} />
       </View>
@@ -120,24 +120,9 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
           <Text style={styles.cardTitle}>Режим производительности</Text>
-          <View
-            style={[
-              styles.backendBadge,
-              {
-                borderColor: lltAvailable ? 'rgba(0, 212, 255, 0.4)' : COLORS.borderLight,
-                backgroundColor: lltAvailable ? COLORS.cyanSoft : COLORS.surfaceElevated,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.backendBadgeText,
-                { color: lltAvailable ? COLORS.cyan : COLORS.textSecondary },
-              ]}
-            >
-              {lltAvailable ? 'LLT CLI' : 'Windows powercfg'}
-            </Text>
-          </View>
+          <Text style={styles.backendTag}>
+            {lltAvailable ? 'LLT CLI' : 'Windows'}
+          </Text>
         </View>
 
         <View style={styles.modesGrid}>
@@ -150,30 +135,18 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
                 onPress={() => handleSelectMode(modeKey)}
                 style={({ pressed }) => [
                   styles.modeTile,
-                  isActive && {
-                    backgroundColor: meta.softBg,
-                    borderColor: meta.color,
-                  },
-                  pressed && { opacity: 0.8 },
+                  isActive && styles.modeTileActive,
+                  pressed && styles.pressed,
                 ]}
               >
                 <View
                   style={[
-                    styles.modeIconRing,
-                    {
-                      borderColor: isActive ? meta.color : COLORS.borderLight,
-                      backgroundColor: isActive ? `${meta.color}25` : COLORS.bg,
-                    },
+                    styles.modeLed,
+                    { backgroundColor: isActive ? meta.color : COLORS.borderLight },
                   ]}
-                >
-                  <Ionicons
-                    name={meta.icon as keyof typeof Ionicons.glyphMap}
-                    size={22}
-                    color={isActive ? meta.color : COLORS.textSecondary}
-                  />
-                </View>
+                />
                 <Text
-                  style={[styles.modeName, isActive && { color: meta.color }]}
+                  style={[styles.modeName, isActive && styles.modeNameActive]}
                   numberOfLines={1}
                 >
                   {meta.label}
@@ -188,26 +161,19 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
       {/* Battery Conservation Mode (80%) */}
       <View style={styles.card}>
         <View style={styles.conservationRow}>
-          <View style={styles.conservationIconBox}>
-            <Ionicons
-              name="shield-checkmark-outline"
-              size={22}
-              color={conservationOn ? COLORS.green : COLORS.textSecondary}
-            />
-          </View>
           <View style={styles.conservationTextWrap}>
-            <Text style={styles.cardTitle}>Conservation Mode (80%)</Text>
+            <Text style={styles.cardTitle}>Лимит заряда 80%</Text>
             <Text style={styles.cardDesc}>
               {lltAvailable
-                ? 'Ограничивает заряд АКБ для защиты от износа при работе от сети'
+                ? 'Conservation Mode снижает износ батареи при работе от сети'
                 : 'Требуется Lenovo Legion Toolkit с включённым CLI'}
             </Text>
           </View>
           <Switch
             value={conservationOn}
             onValueChange={handleConservationToggle}
-            trackColor={{ false: '#263047', true: 'rgba(16, 185, 129, 0.45)' }}
-            thumbColor={conservationOn ? COLORS.green : '#94A3B8'}
+            trackColor={{ false: COLORS.surfacePressed, true: 'rgba(48, 164, 108, 0.45)' }}
+            thumbColor={conservationOn ? COLORS.green : COLORS.textSecondary}
           />
         </View>
       </View>
@@ -215,16 +181,9 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
       {/* Volume Control */}
       <View style={styles.card}>
         <View style={styles.cardHeaderRow}>
-          <View style={styles.titleIconRow}>
-            <Ionicons
-              name={isMuted ? 'volume-mute-outline' : 'volume-high-outline'}
-              size={19}
-              color={isMuted ? COLORS.red : COLORS.cyan}
-            />
-            <Text style={styles.cardTitle}>Громкость звука</Text>
-          </View>
+          <Text style={styles.cardTitle}>Громкость</Text>
           <Text style={[styles.volReadout, isMuted && { color: COLORS.red }]}>
-            {isMuted ? 'MUTE' : `${Math.round(localVol)}%`}
+            {isMuted ? 'Без звука' : `${Math.round(localVol)}%`}
           </Text>
         </View>
 
@@ -234,8 +193,8 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
           maximumValue={100}
           step={1}
           value={localVol}
-          minimumTrackTintColor={isMuted ? COLORS.red : COLORS.cyan}
-          maximumTrackTintColor="#242C40"
+          minimumTrackTintColor={isMuted ? COLORS.red : COLORS.textPrimary}
+          maximumTrackTintColor={COLORS.surfacePressed}
           thumbTintColor={COLORS.white}
           onSlidingStart={() => setDraggingVol(true)}
           onValueChange={(v) => setLocalVol(Math.round(v))}
@@ -255,8 +214,8 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             }}
             style={({ pressed }) => [styles.smallActionBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="remove" size={20} color={COLORS.textPrimary} />
-            <Text style={styles.smallActionText}>-5%</Text>
+            <Ionicons name="remove" size={18} color={COLORS.textPrimary} />
+            <Text style={styles.smallActionText}>5%</Text>
           </Pressable>
 
           <Pressable
@@ -266,17 +225,17 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             }}
             style={({ pressed }) => [
               styles.smallActionBtn,
-              isMuted && { backgroundColor: COLORS.redSoft, borderColor: COLORS.red },
+              isMuted && styles.muteBtnActive,
               pressed && styles.pressed,
             ]}
           >
             <Ionicons
               name={isMuted ? 'volume-mute' : 'volume-off-outline'}
-              size={18}
+              size={16}
               color={isMuted ? COLORS.red : COLORS.textPrimary}
             />
             <Text style={[styles.smallActionText, isMuted && { color: COLORS.red }]}>
-              {isMuted ? 'Вкл. звук' : 'Мут'}
+              {isMuted ? 'Вкл.' : 'Мут'}
             </Text>
           </Pressable>
 
@@ -287,15 +246,15 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             }}
             style={({ pressed }) => [styles.smallActionBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="add" size={20} color={COLORS.textPrimary} />
-            <Text style={styles.smallActionText}>+5%</Text>
+            <Ionicons name="add" size={18} color={COLORS.textPrimary} />
+            <Text style={styles.smallActionText}>5%</Text>
           </Pressable>
         </View>
       </View>
 
       {/* Media Player */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Медиаплеер</Text>
+        <Text style={styles.cardTitle}>Медиа</Text>
         <View style={styles.mediaRow}>
           <Pressable
             onPress={() => {
@@ -304,7 +263,7 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             }}
             style={({ pressed }) => [styles.mediaBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="play-skip-back" size={22} color={COLORS.textPrimary} />
+            <Ionicons name="play-skip-back" size={19} color={COLORS.textPrimary} />
           </Pressable>
 
           <Pressable
@@ -314,9 +273,9 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             }}
             style={({ pressed }) => [styles.mediaPlayBtn, pressed && { opacity: 0.85 }]}
           >
-            <Ionicons name="play-outline" size={22} color={COLORS.bg} />
+            <Ionicons name="play" size={18} color={COLORS.bg} />
             <Text style={styles.mediaPlayDivider}>/</Text>
-            <Ionicons name="pause-outline" size={22} color={COLORS.bg} />
+            <Ionicons name="pause" size={18} color={COLORS.bg} />
           </Pressable>
 
           <Pressable
@@ -326,21 +285,21 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             }}
             style={({ pressed }) => [styles.mediaBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="play-skip-forward" size={22} color={COLORS.textPrimary} />
+            <Ionicons name="play-skip-forward" size={19} color={COLORS.textPrimary} />
           </Pressable>
         </View>
       </View>
 
       {/* PC Power Controls */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Питание и безопасность ПК</Text>
+        <Text style={styles.cardTitle}>Питание ПК</Text>
 
         <View style={styles.powerRow}>
           <Pressable
             onPress={handleLock}
             style={({ pressed }) => [styles.powerBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="lock-closed-outline" size={21} color={COLORS.cyan} />
+            <Ionicons name="lock-closed-outline" size={18} color={COLORS.textPrimary} />
             <Text style={styles.powerBtnLabel}>Блокировка</Text>
           </Pressable>
 
@@ -348,7 +307,7 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
             onPress={handleSleep}
             style={({ pressed }) => [styles.powerBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="moon-outline" size={21} color={COLORS.purple} />
+            <Ionicons name="moon-outline" size={18} color={COLORS.textPrimary} />
             <Text style={styles.powerBtnLabel}>Сон</Text>
           </Pressable>
         </View>
@@ -358,9 +317,9 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
         {shutdownRem != null && shutdownRem > 0 ? (
           <View style={styles.countdownBox}>
             <View style={styles.countdownLeft}>
-              <Ionicons name="timer-outline" size={20} color={COLORS.red} />
+              <Ionicons name="timer-outline" size={18} color={COLORS.red} />
               <Text style={styles.countdownText}>
-                Выключение через {formatCountdown(shutdownRem)}
+                Через {formatCountdown(shutdownRem)}
               </Text>
             </View>
             <Pressable
@@ -381,7 +340,6 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
                 onPress={() => handleScheduleShutdown(preset.label, preset.seconds)}
                 style={({ pressed }) => [styles.timerChip, pressed && styles.pressed]}
               >
-                <Ionicons name="power-outline" size={14} color={COLORS.red} />
                 <Text style={styles.timerChipText}>{preset.label}</Text>
               </Pressable>
             ))}
@@ -396,19 +354,21 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: {
     padding: 16,
-    paddingBottom: 112,
-    gap: 14,
+    paddingBottom: 96,
+    gap: 12,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    marginBottom: 4,
   },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   subtitle: {
     color: COLORS.textSecondary,
@@ -417,11 +377,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 16,
-    gap: 12,
+    padding: 14,
+    gap: 11,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -429,15 +389,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  titleIconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   cardTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '600',
   },
   cardDesc: {
     color: COLORS.textSecondary,
@@ -445,118 +400,113 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     marginTop: 2,
   },
-  backendBadge: {
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-  },
-  backendBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+  backendTag: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '500',
   },
   modesGrid: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   modeTile: {
     flex: 1,
     backgroundColor: COLORS.bg,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 15,
-    paddingVertical: 14,
-    paddingHorizontal: 6,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
-  modeIconRing: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
+  modeTileActive: {
+    backgroundColor: COLORS.surfaceElevated,
+    borderColor: COLORS.borderLight,
+  },
+  modeLed: {
+    width: 18,
+    height: 3,
+    borderRadius: 2,
+    marginBottom: 2,
   },
   modeName: {
-    color: COLORS.textPrimary,
+    color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
+  },
+  modeNameActive: {
+    color: COLORS.textPrimary,
   },
   modeSub: {
     color: COLORS.textMuted,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   conservationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  conservationIconBox: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: COLORS.bg,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   conservationTextWrap: {
     flex: 1,
   },
   volReadout: {
-    color: COLORS.cyan,
-    fontSize: 16,
-    fontWeight: '900',
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   slider: {
     width: '100%',
-    height: 36,
+    height: 34,
   },
   volBtnRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   smallActionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 4,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 12,
-    paddingVertical: 11,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingVertical: 10,
+  },
+  muteBtnActive: {
+    backgroundColor: COLORS.redSoft,
+    borderColor: 'rgba(229, 72, 77, 0.35)',
   },
   smallActionText: {
     color: COLORS.textPrimary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   mediaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   mediaBtn: {
     flex: 1,
-    height: 52,
-    borderRadius: 14,
+    height: 46,
+    borderRadius: 8,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   mediaPlayBtn: {
     flex: 1.4,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: COLORS.cyan,
+    height: 46,
+    borderRadius: 8,
+    backgroundColor: COLORS.textPrimary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -564,60 +514,56 @@ const styles = StyleSheet.create({
   },
   mediaPlayDivider: {
     color: COLORS.bg,
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '700',
     marginHorizontal: 2,
   },
   powerRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   powerBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 7,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 14,
-    paddingVertical: 14,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingVertical: 12,
   },
   powerBtnLabel: {
     color: COLORS.textPrimary,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '500',
   },
   timerHeading: {
-    color: COLORS.textSecondary,
+    color: COLORS.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
     marginTop: 2,
   },
   timerGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
   },
   timerChip: {
-    flexGrow: 1,
-    minWidth: '22%',
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 75, 0.32)',
-    borderRadius: 11,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingVertical: 9,
   },
   timerChipText: {
-    color: COLORS.textPrimary,
+    color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   countdownBox: {
     flexDirection: 'row',
@@ -625,9 +571,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: COLORS.redSoft,
     borderWidth: 1,
-    borderColor: COLORS.red,
-    borderRadius: 12,
-    padding: 12,
+    borderColor: 'rgba(229, 72, 77, 0.4)',
+    borderRadius: 8,
+    padding: 11,
   },
   countdownLeft: {
     flexDirection: 'row',
@@ -636,19 +582,20 @@ const styles = StyleSheet.create({
   },
   countdownText: {
     color: COLORS.textPrimary,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   cancelTimerBtn: {
     backgroundColor: COLORS.red,
-    borderRadius: 9,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    borderRadius: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
   cancelTimerText: {
     color: COLORS.white,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   pressed: {
     backgroundColor: COLORS.surfacePressed,

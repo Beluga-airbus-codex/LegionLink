@@ -16,38 +16,37 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, latencyMs, onP
 
   const config = {
     connected: {
-      dot: isWeb ? COLORS.cyan : COLORS.green,
-      bg: isWeb ? COLORS.cyanSoft : COLORS.greenSoft,
+      dot: COLORS.green,
       text:
         latencyMs != null
-          ? `${isWeb ? 'WEB' : 'LAN'} · ${latencyMs}ms`
+          ? `${isWeb ? 'Web' : 'LAN'} · ${latencyMs} мс`
           : isWeb
-          ? 'WEB ONLINE'
-          : 'LAN ONLINE',
-      textColor: isWeb ? COLORS.cyan : COLORS.green,
+          ? 'Web'
+          : 'LAN',
+      textColor: COLORS.textPrimary,
     },
     connecting: {
       dot: COLORS.amber,
-      bg: COLORS.amberSoft,
-      text: isWeb ? 'ИНТЕРНЕТ...' : 'ПОДКЛЮЧЕНИЕ...',
-      textColor: COLORS.amber,
+      text: isWeb ? 'Подключение...' : 'Поиск...',
+      textColor: COLORS.textSecondary,
     },
     error: {
       dot: COLORS.red,
-      bg: COLORS.redSoft,
-      text: 'ОШИБКА',
+      text: 'Ошибка',
       textColor: COLORS.red,
     },
     disconnected: {
       dot: COLORS.textMuted,
-      bg: '#1A2030',
-      text: 'ОТКЛЮЧЕН',
-      textColor: COLORS.textSecondary,
+      text: 'Офлайн',
+      textColor: COLORS.textMuted,
     },
   }[status];
 
   return (
-    <Pressable onPress={onPress} style={[styles.pill, { backgroundColor: config.bg }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.pill, pressed && styles.pillPressed]}
+    >
       <View style={[styles.dot, { backgroundColor: config.dot }]} />
       <Text style={[styles.label, { color: config.textColor }]}>{config.text}</Text>
     </Pressable>
@@ -58,19 +57,25 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: 6,
     gap: 6,
   },
+  pillPressed: {
+    backgroundColor: COLORS.surfaceElevated,
+  },
   dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   label: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.6,
+    fontSize: 12,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
 });

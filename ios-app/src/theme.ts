@@ -1,29 +1,34 @@
 export const COLORS = {
-  bg: '#0B0D12',
-  surface: '#131722',
-  surfaceElevated: '#181E2E',
-  surfacePressed: '#1F273B',
-  border: '#232B3E',
-  borderLight: '#2E3952',
+  // Neutral industrial charcoal (no blue-slate tint)
+  bg: '#0C0C0E',
+  surface: '#141416',
+  surfaceElevated: '#1C1C1F',
+  surfacePressed: '#26262A',
+  border: '#232327',
+  borderLight: '#323238',
 
-  textPrimary: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
+  textPrimary: '#F4F4F5',
+  textSecondary: '#A1A1AA',
+  textMuted: '#686870',
 
-  // Signature Lenovo Legion performance accents
-  cyan: '#00D4FF',        // Quiet / Primary neon accent
-  cyanSoft: 'rgba(0, 212, 255, 0.14)',
-  blue: '#3B82F6',        // Balanced
-  blueSoft: 'rgba(59, 130, 246, 0.16)',
-  red: '#FF2A4B',         // Performance / Legion Crimson
-  redSoft: 'rgba(255, 42, 75, 0.16)',
+  // Primary monochrome accent
+  accent: '#F4F4F5',
+  accentSoft: 'rgba(244, 244, 245, 0.10)',
 
-  // Status colors
-  green: '#10B981',
-  greenSoft: 'rgba(16, 185, 129, 0.15)',
-  amber: '#F59E0B',
-  amberSoft: 'rgba(245, 158, 11, 0.15)',
-  purple: '#8B5CF6',
+  // Hardware LED palette (matches real Lenovo Legion power button LEDs)
+  cyan: '#4C9AFF',        // Quiet LED (calm hardware blue)
+  cyanSoft: 'rgba(76, 154, 255, 0.12)',
+  blue: '#E4E4E7',        // Balanced LED (crisp hardware white)
+  blueSoft: 'rgba(228, 228, 231, 0.10)',
+  red: '#E5484D',         // Performance LED (signal vermilion)
+  redSoft: 'rgba(229, 72, 77, 0.14)',
+
+  // Muted semantic indicators
+  green: '#30A46C',
+  greenSoft: 'rgba(48, 164, 108, 0.14)',
+  amber: '#E5A00D',
+  amberSoft: 'rgba(229, 160, 13, 0.14)',
+  purple: '#9E8CFC',
   white: '#FFFFFF',
 } as const;
 
@@ -44,14 +49,14 @@ export const MODE_META: Record<
     subtitle: 'Тихий',
     color: COLORS.cyan,
     softBg: COLORS.cyanSoft,
-    icon: 'leaf-outline',
+    icon: 'volume-low-outline',
   },
   balanced: {
     label: 'Balanced',
     subtitle: 'Баланс',
     color: COLORS.blue,
     softBg: COLORS.blueSoft,
-    icon: 'speedometer-outline',
+    icon: 'contrast-outline',
   },
   performance: {
     label: 'Performance',
@@ -65,13 +70,13 @@ export const MODE_META: Record<
 export function getTempColor(tempC: number | null | undefined): string {
   if (tempC == null) return COLORS.textMuted;
   if (tempC >= 85) return COLORS.red;
-  if (tempC >= 70) return COLORS.amber;
-  return COLORS.cyan;
+  if (tempC >= 72) return COLORS.amber;
+  return COLORS.textPrimary;
 }
 
 export function getLoadColor(percent: number | null | undefined): string {
-  if (percent == null) return COLORS.cyan;
+  if (percent == null) return COLORS.textSecondary;
   if (percent >= 85) return COLORS.red;
-  if (percent >= 60) return COLORS.amber;
-  return COLORS.cyan;
+  if (percent >= 65) return COLORS.amber;
+  return COLORS.textPrimary;
 }

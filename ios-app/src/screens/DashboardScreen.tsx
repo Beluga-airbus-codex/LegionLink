@@ -61,19 +61,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
   const battery = telemetry?.battery;
   const display = telemetry?.display;
 
-  const powerBadgeColor =
-    battery?.power_source === 'battery'
+  const batteryColor =
+    (battery?.percent ?? 100) <= 20 && !battery?.plugged_in
+      ? COLORS.red
+      : battery?.power_source === 'battery'
       ? COLORS.amber
-      : battery?.power_source === 'usb_c'
-      ? COLORS.blue
       : COLORS.green;
-
-  const powerBadgeIcon: keyof typeof Ionicons.glyphMap =
-    battery?.power_source === 'battery'
-      ? 'battery-half-outline'
-      : battery?.power_source === 'usb_c'
-      ? 'flash-outline'
-      : 'power-outline';
 
   return (
     <ScrollView
@@ -83,7 +76,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
         <RefreshControl
           refreshing={refreshing}
           onRefresh={handleRefresh}
-          tintColor={COLORS.cyan}
+          tintColor={COLORS.textSecondary}
         />
       }
     >
@@ -94,15 +87,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
             <Text style={styles.hostTitle} numberOfLines={1}>
               {hostName}
             </Text>
-            <Ionicons name="chevron-down" size={16} color={COLORS.cyan} />
+            <Ionicons name="chevron-down" size={15} color={COLORS.textMuted} />
           </View>
           <View style={styles.modeTagRow}>
             <View style={[styles.modeDot, { backgroundColor: activeModeMeta.color }]} />
-            <Text style={[styles.modeTagText, { color: activeModeMeta.color }]}>
-              {activeModeMeta.label.toUpperCase()}
-            </Text>
+            <Text style={styles.modeTagText}>{activeModeMeta.label}</Text>
             {display?.refresh_rate_hz ? (
-              <Text style={styles.hzPill}> · {display.refresh_rate_hz} Гц</Text>
+              <Text style={styles.hzText}> · {display.refresh_rate_hz} Гц</Text>
             ) : null}
           </View>
         </Pressable>
@@ -112,25 +103,24 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
 
       {!telemetry ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="hardware-chip-outline" size={44} color={COLORS.cyan} />
+          <Ionicons name="laptop-outline" size={32} color={COLORS.textMuted} />
           <Text style={styles.emptyTitle}>
             {status === 'connected' ? 'Получение телеметрии...' : 'ПК не подключён'}
           </Text>
           <Text style={styles.emptySub}>
-            Подключитесь к LegionLink PC Agent по QR-коду, чтобы видеть живые датчики CPU, GPU, ОЗУ и питания.
+            Подключитесь к LegionLink PC Agent по QR-коду, чтобы видеть датчики CPU, GPU, памяти и питания.
           </Text>
           {status !== 'connected' && (
             <Pressable onPress={onOpenConnect} style={styles.connectCta}>
-              <Ionicons name="qr-code-outline" size={17} color={COLORS.bg} />
+              <Ionicons name="qr-code-outline" size={16} color={COLORS.bg} />
               <Text style={styles.connectCtaText}>Подключить ПК</Text>
             </Pressable>
           )}
         </View>
       ) : (
         <>
-          {/* CPU & GPU Hero Gauges */}
+          {/* CPU & GPU Hardware Panels */}
           <View style={styles.gaugeRow}>
-            {/* CPU Card */}
             <View style={styles.gaugeCard}>
               <View style={styles.gaugeCardHeader}>
                 <Text style={styles.chipLabel}>CPU</Text>
@@ -142,12 +132,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
               </View>
 
               <CircularGauge
-                size={128}
+                size={112}
+                strokeWidth={5}
                 percent={cpuUsage}
                 accentColor={getLoadColor(cpuUsage)}
                 tempColor={getTempColor(cpuTemp)}
                 primaryText={cpuTemp != null ? `${Math.round(cpuTemp)}°C` : `${Math.round(cpuUsage)}%`}
-                secondaryText={cpuTemp != null ? `LOAD ${Math.round(cpuUsage)}%` : 'CPU LOAD'}
+                secondaryText={cpuTemp != null ? `${Math.round(cpuUsage)}% нагрузка` : 'нагрузка'}
               />
 
               <Text style={styles.hardwareName} numberOfLines={2}>
@@ -158,29 +149,29 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
               )}
             </View>
 
-            {/* GPU Card */}
             <View style={styles.gaugeCard}>
               <View style={styles.gaugeCardHeader}>
-                <Text style={[styles.chipLabel, { color: COLORS.red }]}>GPU</Text>
+                <Text style={styles.chipLabel}>GPU</Text>
                 {telemetry.gpu.power_w != null ? (
                   <Text style={styles.chipMetric}>{Math.round(telemetry.gpu.power_w)} Вт</Text>
                 ) : null}
               </View>
 
               <CircularGauge
-                size={128}
+                size={112}
+                strokeWidth={5}
                 percent={gpuUsage}
-                accentColor={telemetry.gpu.available ? COLORS.red : COLORS.textMuted}
+                accentColor={telemetry.gpu.available ? getLoadColor(gpuUsage) : COLORS.textMuted}
                 tempColor={getTempColor(gpuTemp)}
                 primaryText={
                   gpuTemp != null
                     ? `${Math.round(gpuTemp)}°C`
                     : telemetry.gpu.available
                     ? `${Math.round(gpuUsage)}%`
-                    : 'SLEEP'
+                    : 'Sleep'
                 }
                 secondaryText={
-                  telemetry.gpu.available ? `LOAD ${Math.round(gpuUsage)}%` : 'HYBRID iGPU'
+                  telemetry.gpu.available ? `${Math.round(gpuUsage)}% нагрузка` : 'Hybrid iGPU'
                 }
               />
 
@@ -195,124 +186,97 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({ onOpenConnect 
             </View>
           </View>
 
-          {/* RAM Card */}
+          {/* Memory */}
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <View style={styles.cardTitleRow}>
-                <Ionicons name="server-outline" size={18} color={COLORS.cyan} />
-                <Text style={styles.cardTitle}>Оперативная память (ОЗУ)</Text>
-              </View>
-              <Text style={styles.bigPercent}>{Math.round(ram?.percent ?? 0)}%</Text>
+              <Text style={styles.cardTitle}>Оперативная память</Text>
+              <Text style={styles.bigMetric}>{Math.round(ram?.percent ?? 0)}%</Text>
             </View>
 
             <ProgressBar
               percent={ram?.percent ?? 0}
-              color={(ram?.percent ?? 0) >= 85 ? COLORS.red : COLORS.cyan}
-              height={10}
+              color={(ram?.percent ?? 0) >= 85 ? COLORS.red : COLORS.textPrimary}
+              height={5}
             />
 
             <View style={styles.metaRow}>
               <Text style={styles.metaText}>
-                Занято: <Text style={styles.metaHighlight}>{ram?.used_gb.toFixed(1)} ГБ</Text> из{' '}
+                Занято <Text style={styles.metaHighlight}>{ram?.used_gb.toFixed(1)} ГБ</Text> из{' '}
                 {ram?.total_gb.toFixed(1)} ГБ
               </Text>
-              <Text style={styles.metaText}>Свободно: {ram?.available_gb.toFixed(1)} ГБ</Text>
+              <Text style={styles.metaText}>Свободно {ram?.available_gb.toFixed(1)} ГБ</Text>
             </View>
           </View>
 
-          {/* Battery & Power Card */}
+          {/* Battery & Power */}
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <View style={styles.cardTitleRow}>
-                <Ionicons name="battery-charging-outline" size={19} color={powerBadgeColor} />
-                <Text style={styles.cardTitle}>Батарея и питание</Text>
-              </View>
-              <Text style={[styles.bigPercent, { color: powerBadgeColor }]}>
+              <Text style={styles.cardTitle}>Питание и батарея</Text>
+              <Text style={[styles.bigMetric, { color: batteryColor }]}>
                 {battery?.percent ?? 100}%
               </Text>
             </View>
 
             <ProgressBar
               percent={battery?.percent ?? 100}
-              color={
-                (battery?.percent ?? 100) <= 20 && !battery?.plugged_in
-                  ? COLORS.red
-                  : powerBadgeColor
-              }
-              height={9}
+              color={batteryColor}
+              height={5}
             />
 
-            <View style={styles.powerBadgesRow}>
-              <View
-                style={[
-                  styles.infoPill,
-                  { borderColor: `${powerBadgeColor}55`, backgroundColor: `${powerBadgeColor}1A` },
-                ]}
-              >
-                <Ionicons name={powerBadgeIcon} size={14} color={powerBadgeColor} />
-                <Text style={[styles.infoPillText, { color: powerBadgeColor }]}>
+            <View style={styles.kvList}>
+              <View style={styles.kvRow}>
+                <Text style={styles.kvLabel}>Источник</Text>
+                <Text style={styles.kvValue}>
                   {battery?.power_source_label || 'От сети'}
+                  {battery?.time_left_min ? ` · ${formatMinutes(battery.time_left_min)}` : ''}
                 </Text>
               </View>
 
               {telemetry.power.conservation_mode && (
-                <View
-                  style={[
-                    styles.infoPill,
-                    { borderColor: 'rgba(16, 185, 129, 0.4)', backgroundColor: COLORS.greenSoft },
-                  ]}
-                >
-                  <Ionicons name="shield-checkmark-outline" size={14} color={COLORS.green} />
-                  <Text style={[styles.infoPillText, { color: COLORS.green }]}>Лимит 80%</Text>
+                <View style={styles.kvRow}>
+                  <Text style={styles.kvLabel}>Защита АКБ</Text>
+                  <Text style={[styles.kvValue, { color: COLORS.green }]}>Лимит 80%</Text>
                 </View>
               )}
 
-              {battery?.time_left_min ? (
-                <View style={styles.infoPill}>
-                  <Ionicons name="time-outline" size={14} color={COLORS.textSecondary} />
-                  <Text style={styles.infoPillText}>{formatMinutes(battery.time_left_min)}</Text>
-                </View>
-              ) : null}
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.kvRow}>
-              <Text style={styles.kvLabel}>План электропитания Windows</Text>
-              <Text style={styles.kvValue} numberOfLines={1}>
-                {telemetry.power.windows_plan}
-              </Text>
+              <View style={styles.kvRow}>
+                <Text style={styles.kvLabel}>План Windows</Text>
+                <Text style={styles.kvValue} numberOfLines={1}>
+                  {telemetry.power.windows_plan}
+                </Text>
+              </View>
             </View>
           </View>
 
           {/* Display & Audio Strip */}
           <View style={styles.stripRow}>
             <View style={styles.stripCard}>
-              <Ionicons name="tv-outline" size={20} color={COLORS.cyan} />
+              <Text style={styles.stripLabel}>Дисплей</Text>
               <Text style={styles.stripValue}>
                 {display?.refresh_rate_hz ? `${display.refresh_rate_hz} Гц` : '—'}
               </Text>
-              <Text style={styles.stripLabel}>
+              <Text style={styles.stripSub}>
                 {display?.width && display?.height
                   ? `${display.width}×${display.height}`
-                  : 'Частота экрана'}
+                  : 'Разрешение'}
               </Text>
             </View>
 
             <View style={styles.stripCard}>
-              <Ionicons
-                name={telemetry.audio.muted ? 'volume-mute-outline' : 'volume-high-outline'}
-                size={20}
-                color={telemetry.audio.muted ? COLORS.red : COLORS.blue}
-              />
-              <Text style={styles.stripValue}>
+              <Text style={styles.stripLabel}>Звук</Text>
+              <Text
+                style={[
+                  styles.stripValue,
+                  telemetry.audio.muted && { color: COLORS.red },
+                ]}
+              >
                 {telemetry.audio.muted
-                  ? 'MUTE'
+                  ? 'Без звука'
                   : telemetry.audio.volume != null
                   ? `${telemetry.audio.volume}%`
                   : '—'}
               </Text>
-              <Text style={styles.stripLabel}>Громкость ПК</Text>
+              <Text style={styles.stripSub}>Системная громкость</Text>
             </View>
           </View>
         </>
@@ -325,15 +289,15 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: {
     padding: 16,
-    paddingBottom: 110,
-    gap: 14,
+    paddingBottom: 96,
+    gap: 12,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   headerLeft: { flex: 1 },
   hostSwitcherRow: {
@@ -343,9 +307,9 @@ const styles = StyleSheet.create({
   },
   hostTitle: {
     color: COLORS.textPrimary,
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: 0.3,
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   modeTagRow: {
     flexDirection: 'row',
@@ -353,35 +317,36 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   modeDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
     marginRight: 6,
   },
   modeTagText: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  hzPill: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
+  },
+  hzText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '400',
+    fontVariant: ['tabular-nums'],
   },
   emptyCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 28,
+    padding: 24,
     alignItems: 'center',
-    gap: 12,
-    marginTop: 24,
+    gap: 10,
+    marginTop: 20,
   },
   emptyTitle: {
     color: COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '600',
   },
   emptySub: {
     color: COLORS.textSecondary,
@@ -392,31 +357,31 @@ const styles = StyleSheet.create({
   connectCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.cyan,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    gap: 7,
+    backgroundColor: COLORS.textPrimary,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
     marginTop: 6,
   },
   connectCtaText: {
     color: COLORS.bg,
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 13,
+    fontWeight: '600',
   },
   gaugeRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
   },
   gaugeCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   gaugeCardHeader: {
     width: '100%',
@@ -425,55 +390,52 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   chipLabel: {
-    color: COLORS.cyan,
-    fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-  },
-  chipMetric: {
     color: COLORS.textSecondary,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
+    letterSpacing: 0.6,
+  },
+  chipMetric: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   hardwareName: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
     textAlign: 'center',
-    marginTop: 2,
   },
   sensorHint: {
     color: COLORS.textMuted,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '400',
+    fontVariant: ['tabular-nums'],
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 16,
-    gap: 12,
+    padding: 14,
+    gap: 10,
   },
   cardHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-  },
-  cardTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   cardTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '600',
   },
-  bigPercent: {
-    color: COLORS.cyan,
-    fontSize: 18,
-    fontWeight: '900',
+  bigMetric: {
+    color: COLORS.textPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   metaRow: {
     flexDirection: 'row',
@@ -483,36 +445,18 @@ const styles = StyleSheet.create({
   metaText: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
+    fontVariant: ['tabular-nums'],
   },
   metaHighlight: {
     color: COLORS.textPrimary,
-    fontWeight: '800',
+    fontWeight: '600',
   },
-  powerBadgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  infoPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.surfaceElevated,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  infoPillText: {
-    color: COLORS.textPrimary,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.border,
+  kvList: {
+    gap: 7,
+    paddingTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.border,
   },
   kvRow: {
     flexDirection: 'row',
@@ -523,38 +467,45 @@ const styles = StyleSheet.create({
   kvLabel: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   kvValue: {
     color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '500',
     flexShrink: 1,
     textAlign: 'right',
+    fontVariant: ['tabular-nums'],
   },
   stripRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
   },
   stripCard: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
-    alignItems: 'center',
-    gap: 4,
+    gap: 3,
+  },
+  stripLabel: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: '500',
   },
   stripValue: {
     color: COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 17,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
-  stripLabel: {
+  stripSub: {
     color: COLORS.textSecondary,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '400',
+    fontVariant: ['tabular-nums'],
   },
 });

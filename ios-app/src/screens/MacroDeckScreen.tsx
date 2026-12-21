@@ -32,7 +32,7 @@ export const MacroDeckScreen: React.FC<MacroDeckScreenProps> = ({ onOpenConnect 
     sendCommand('run_macro', { id: macro.id });
     setTimeout(() => {
       setActiveId((prev) => (prev === macro.id ? null : prev));
-    }, 320);
+    }, 260);
   };
 
   const handleOpenCreate = () => {
@@ -58,33 +58,33 @@ export const MacroDeckScreen: React.FC<MacroDeckScreenProps> = ({ onOpenConnect 
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.title}>Макро-пульт</Text>
-            <Text style={styles.subtitle}>Нажмите для запуска · Удержите для правки</Text>
+            <Text style={styles.title}>Макросы</Text>
+            <Text style={styles.subtitle}>Удержите клавишу для редактирования</Text>
           </View>
 
           <View style={styles.headerActions}>
             <Pressable
               onPress={handleOpenCreate}
-              style={({ pressed }) => [styles.addHeaderBtn, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [styles.addHeaderBtn, pressed && { opacity: 0.8 }]}
               hitSlop={6}
             >
-              <Ionicons name="add" size={20} color={COLORS.bg} />
+              <Ionicons name="add" size={18} color={COLORS.bg} />
             </Pressable>
             <Pressable
               onPress={handleReload}
               style={({ pressed }) => [styles.reloadBtn, pressed && { opacity: 0.7 }]}
               hitSlop={6}
             >
-              <Ionicons name="refresh-outline" size={18} color={COLORS.cyan} />
+              <Ionicons name="refresh-outline" size={16} color={COLORS.textSecondary} />
             </Pressable>
             <StatusBadge status={status} latencyMs={latencyMs} onPress={onOpenConnect} />
           </View>
         </View>
 
-        {/* Tactile Stream Deck Grid (3 columns) */}
+        {/* Hardware Keypad Grid */}
         <View style={styles.grid}>
           {macros.map((macro) => {
-            const accent = macro.color || COLORS.cyan;
+            const accent = macro.color || COLORS.textPrimary;
             const isFiring = activeId === macro.id;
             return (
               <Pressable
@@ -94,18 +94,14 @@ export const MacroDeckScreen: React.FC<MacroDeckScreenProps> = ({ onOpenConnect 
                 delayLongPress={420}
                 style={({ pressed }) => [
                   styles.tile,
-                  {
-                    borderColor: pressed || isFiring ? accent : COLORS.border,
-                    backgroundColor: pressed || isFiring ? `${accent}20` : COLORS.surface,
-                    transform: [{ scale: pressed ? 0.96 : 1 }],
-                  },
+                  (pressed || isFiring) && styles.tilePressed,
                 ]}
               >
-                {/* Top Neon Strip */}
-                <View style={[styles.topAccentBar, { backgroundColor: accent }]} />
+                {/* Subtle corner status LED */}
+                <View style={[styles.ledDot, { backgroundColor: accent }]} />
 
                 {macro.image ? (
-                  <View style={[styles.customImgWrap, { borderColor: `${accent}66` }]}>
+                  <View style={styles.customImgWrap}>
                     <Image
                       source={{ uri: macro.image }}
                       style={styles.customImg}
@@ -113,18 +109,10 @@ export const MacroDeckScreen: React.FC<MacroDeckScreenProps> = ({ onOpenConnect 
                     />
                   </View>
                 ) : (
-                  <View
-                    style={[
-                      styles.iconBadge,
-                      {
-                        backgroundColor: `${accent}1F`,
-                        borderColor: `${accent}50`,
-                      },
-                    ]}
-                  >
+                  <View style={styles.iconBadge}>
                     <Ionicons
                       name={(macro.icon as keyof typeof Ionicons.glyphMap) || 'flash-outline'}
-                      size={25}
+                      size={22}
                       color={accent}
                     />
                   </View>
@@ -140,27 +128,18 @@ export const MacroDeckScreen: React.FC<MacroDeckScreenProps> = ({ onOpenConnect 
             );
           })}
 
-          {/* Add New Macro Tile */}
+          {/* Add New Macro Key */}
           <Pressable
             onPress={handleOpenCreate}
             style={({ pressed }) => [
               styles.tile,
               styles.addTile,
-              pressed && { opacity: 0.75 },
+              pressed && styles.tilePressed,
             ]}
           >
-            <Ionicons name="add-circle-outline" size={30} color={COLORS.cyan} />
+            <Ionicons name="add" size={24} color={COLORS.textSecondary} />
             <Text style={styles.addTileText}>Добавить</Text>
-            <Text style={styles.tileSub}>Свой макрос</Text>
           </Pressable>
-        </View>
-
-        {/* Tip Footer */}
-        <View style={styles.tipCard}>
-          <Ionicons name="sparkles-outline" size={18} color={COLORS.cyan} />
-          <Text style={styles.tipText}>
-            Нажмите <Text style={styles.tipMono}>+</Text>, чтобы добавить любое приложение с ПК (с его реальной иконкой), горячую клавишу или своё фото из галереи. Удержите кнопку для редактирования.
-          </Text>
         </View>
       </ScrollView>
 
@@ -177,8 +156,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: {
     padding: 16,
-    paddingBottom: 112,
-    gap: 16,
+    paddingBottom: 96,
+    gap: 14,
   },
   header: {
     flexDirection: 'row',
@@ -193,83 +172,93 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addHeaderBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: COLORS.cyan,
+    width: 30,
+    height: 30,
+    borderRadius: 6,
+    backgroundColor: COLORS.textPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   reloadBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 6,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   subtitle: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
   },
   tile: {
-    width: '31.2%',
-    aspectRatio: 0.92,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    width: '31.4%',
+    aspectRatio: 0.96,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderBottomWidth: 2,
+    borderBottomColor: COLORS.borderLight,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 8,
-    paddingTop: 14,
-    paddingBottom: 10,
+    paddingTop: 12,
+    paddingBottom: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
-    gap: 7,
+    gap: 6,
+  },
+  tilePressed: {
+    backgroundColor: COLORS.surfaceElevated,
+    borderBottomWidth: 1,
+    transform: [{ translateY: 1 }],
   },
   addTile: {
-    backgroundColor: 'rgba(0, 212, 255, 0.05)',
-    borderColor: 'rgba(0, 212, 255, 0.35)',
+    backgroundColor: 'transparent',
+    borderColor: COLORS.borderLight,
+    borderBottomWidth: 1,
     borderStyle: 'dashed',
   },
   addTileText: {
-    color: COLORS.cyan,
-    fontSize: 12,
-    fontWeight: '800',
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    fontWeight: '500',
   },
-  topAccentBar: {
+  ledDot: {
     position: 'absolute',
-    top: 0,
-    left: 14,
-    right: 14,
-    height: 3,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
+    top: 8,
+    right: 8,
+    width: 5,
+    height: 5,
+    borderRadius: 3,
   },
   iconBadge: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   customImgWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1.5,
+    width: 42,
+    height: 42,
+    borderRadius: 8,
     overflow: 'hidden',
     backgroundColor: COLORS.bg,
   },
@@ -280,33 +269,13 @@ const styles = StyleSheet.create({
   tileLabel: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     textAlign: 'center',
   },
   tileSub: {
     color: COLORS.textMuted,
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '400',
     textAlign: 'center',
-  },
-  tipCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 13,
-  },
-  tipText: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    lineHeight: 17,
-    flex: 1,
-  },
-  tipMono: {
-    color: COLORS.cyan,
-    fontWeight: '800',
   },
 });

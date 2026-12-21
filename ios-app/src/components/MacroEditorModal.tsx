@@ -28,18 +28,16 @@ interface MacroEditorModalProps {
 }
 
 const ACCENT_COLORS = [
-  '#00D4FF',
-  '#3B82F6',
-  '#5865F2',
-  '#8B5CF6',
-  '#EC4899',
-  '#FF2A4B',
-  '#FF7A00',
-  '#F59E0B',
-  '#10B981',
+  '#E4E4E7',
+  '#4C9AFF',
+  '#6366F1',
+  '#9E8CFC',
+  '#E5484D',
+  '#F97316',
+  '#E5A00D',
+  '#30A46C',
   '#14B8A6',
-  '#38BDF8',
-  '#F8FAFC',
+  '#A1A1AA',
 ];
 
 const ICON_LIBRARY: Array<keyof typeof Ionicons.glyphMap> = [
@@ -123,7 +121,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
   const [subtitle, setSubtitle] = useState('');
   const [type, setType] = useState<'app' | 'hotkey' | 'url' | 'screenshot'>('app');
   const [icon, setIcon] = useState<string>('flash-outline');
-  const [color, setColor] = useState<string>('#00D4FF');
+  const [color, setColor] = useState<string>('#E4E4E7');
   const [imageUri, setImageUri] = useState<string | undefined>(undefined);
 
   // Action-specific fields
@@ -148,7 +146,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
       const t = editingMacro.type;
       setType(t === 'app' || t === 'hotkey' || t === 'url' || t === 'screenshot' ? t : 'hotkey');
       setIcon(editingMacro.icon || 'flash-outline');
-      setColor(editingMacro.color || '#00D4FF');
+      setColor(editingMacro.color || '#E4E4E7');
       setImageUri(editingMacro.image || undefined);
       setAppPath(editingMacro.path || '');
       setAppKey(editingMacro.app_key || '');
@@ -161,7 +159,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
       setSubtitle('');
       setType('app');
       setIcon('rocket-outline');
-      setColor('#00D4FF');
+      setColor('#E4E4E7');
       setImageUri(undefined);
       setAppPath('');
       setAppKey('');
@@ -332,20 +330,15 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
         <ScrollView contentContainerStyle={styles.scrollBody} keyboardShouldPersistTaps="handled">
           {/* Live Tile Preview */}
           <View style={styles.previewWrap}>
-            <View style={[styles.previewTile, { borderColor: color }]}>
-              <View style={[styles.previewBar, { backgroundColor: color }]} />
+            <View style={styles.previewTile}>
+              <View style={[styles.previewLed, { backgroundColor: color }]} />
               {imageUri ? (
                 <Image source={{ uri: imageUri }} style={styles.previewImage} resizeMode="cover" />
               ) : (
-                <View
-                  style={[
-                    styles.previewIconBadge,
-                    { backgroundColor: `${color}22`, borderColor: `${color}55` },
-                  ]}
-                >
+                <View style={styles.previewIconBadge}>
                   <Ionicons
                     name={(icon as keyof typeof Ionicons.glyphMap) || 'flash-outline'}
-                    size={28}
+                    size={24}
                     color={color}
                   />
                 </View>
@@ -382,8 +375,8 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
                 >
                   <Ionicons
                     name={t.icon}
-                    size={16}
-                    color={active ? COLORS.cyan : COLORS.textSecondary}
+                    size={15}
+                    color={active ? COLORS.bg : COLORS.textSecondary}
                   />
                   <Text style={[styles.typeChipText, active && styles.typeChipTextActive]}>
                     {t.label}
@@ -408,7 +401,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
                     onPress={() => fetchInstalledApps(true)}
                     style={styles.refreshAppsBtn}
                   >
-                    <Ionicons name="refresh" size={17} color={COLORS.cyan} />
+                    <Ionicons name="refresh" size={16} color={COLORS.textPrimary} />
                   </Pressable>
                 )}
               </View>
@@ -425,7 +418,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
                   />
                   {loadingApps ? (
                     <View style={styles.appsLoading}>
-                      <ActivityIndicator color={COLORS.cyan} />
+                      <ActivityIndicator color={COLORS.textSecondary} />
                       <Text style={styles.appsLoadingText}>Сканирование программ на ПК...</Text>
                     </View>
                   ) : filteredApps.length === 0 ? (
@@ -447,7 +440,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
                             <Image source={{ uri: app.image }} style={styles.appRowIcon} />
                           ) : (
                             <View style={styles.appRowFallback}>
-                              <Ionicons name="apps-outline" size={18} color={COLORS.cyan} />
+                              <Ionicons name="apps-outline" size={18} color={COLORS.textSecondary} />
                             </View>
                           )}
                           <View style={{ flex: 1 }}>
@@ -458,7 +451,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
                               {app.path}
                             </Text>
                           </View>
-                          <Ionicons name="add-circle-outline" size={20} color={COLORS.cyan} />
+                          <Ionicons name="add" size={20} color={COLORS.textSecondary} />
                         </Pressable>
                       ))}
                     </ScrollView>
@@ -602,7 +595,7 @@ export const MacroEditorModal: React.FC<MacroEditorModalProps> = ({
 
             <View style={styles.photoRow}>
               <Pressable onPress={handlePickPhoto} style={styles.photoBtn}>
-                <Ionicons name="image-outline" size={18} color={COLORS.cyan} />
+                <Ionicons name="image-outline" size={17} color={COLORS.textPrimary} />
                 <Text style={styles.photoBtnText}>Выбрать своё фото из галереи</Text>
               </Pressable>
 
@@ -692,26 +685,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderColor: COLORS.border,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.borderLight,
     backgroundColor: COLORS.surface,
   },
   modalTitle: {
     color: COLORS.textPrimary,
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  cancelText: {
-    color: COLORS.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },
+  cancelText: {
+    color: COLORS.textSecondary,
+    fontSize: 14,
+    fontWeight: '500',
+  },
   saveText: {
-    color: COLORS.cyan,
-    fontSize: 15,
-    fontWeight: '900',
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: '600',
   },
   scrollBody: {
     padding: 16,
@@ -720,63 +713,66 @@ const styles = StyleSheet.create({
   },
   previewWrap: {
     alignItems: 'center',
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   previewTile: {
-    width: 118,
-    height: 126,
-    borderRadius: 18,
-    borderWidth: 1.5,
+    width: 112,
+    height: 116,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderBottomWidth: 2,
     backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
-    paddingTop: 12,
-    gap: 7,
+    paddingTop: 10,
+    gap: 6,
     overflow: 'hidden',
   },
-  previewBar: {
+  previewLed: {
     position: 'absolute',
-    top: 0,
-    left: 16,
-    right: 16,
-    height: 3.5,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
+    top: 9,
+    right: 9,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   previewIconBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: 15,
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   previewImage: {
-    width: 54,
-    height: 54,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: 8,
   },
   previewLabel: {
     color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '600',
   },
   previewSub: {
     color: COLORS.textMuted,
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   sectionLabel: {
     color: COLORS.textMuted,
     fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.7,
+    fontWeight: '600',
+    letterSpacing: 0.4,
     marginBottom: -6,
   },
   typeRow: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   typeChip: {
     flex: 1,
@@ -787,25 +783,26 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 11,
-    paddingVertical: 10,
+    borderRadius: 8,
+    paddingVertical: 9,
     paddingHorizontal: 6,
   },
   typeChipActive: {
-    backgroundColor: COLORS.cyanSoft,
-    borderColor: COLORS.cyan,
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
   },
   typeChipText: {
     color: COLORS.textSecondary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   typeChipTextActive: {
-    color: COLORS.cyan,
+    color: COLORS.bg,
+    fontWeight: '600',
   },
   sectionCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 14,
@@ -813,20 +810,20 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.7,
+    fontSize: 11,
+    fontWeight: '500',
+    letterSpacing: 0.3,
   },
   input: {
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderRadius: 11,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     color: COLORS.textPrimary,
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   appPickerHeader: {
     flexDirection: 'row',
@@ -838,18 +835,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.cyan,
-    borderRadius: 11,
-    paddingVertical: 11,
+    backgroundColor: COLORS.textPrimary,
+    borderRadius: 8,
+    paddingVertical: 10,
   },
   pcAppsBtnText: {
     color: COLORS.bg,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   refreshAppsBtn: {
-    width: 42,
-    borderRadius: 11,
+    width: 40,
+    borderRadius: 8,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
@@ -858,7 +855,7 @@ const styles = StyleSheet.create({
   },
   appsBrowser: {
     backgroundColor: COLORS.bg,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     padding: 8,
@@ -866,7 +863,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     backgroundColor: COLORS.surface,
-    borderRadius: 9,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
     color: COLORS.textPrimary,
@@ -896,17 +893,17 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 8,
     paddingHorizontal: 6,
-    borderRadius: 9,
+    borderRadius: 6,
   },
   appRowIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 7,
+    width: 28,
+    height: 28,
+    borderRadius: 6,
   },
   appRowFallback: {
-    width: 30,
-    height: 30,
-    borderRadius: 7,
+    width: 28,
+    height: 28,
+    borderRadius: 6,
     backgroundColor: COLORS.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
@@ -914,7 +911,7 @@ const styles = StyleSheet.create({
   appRowName: {
     color: COLORS.textPrimary,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   appRowPath: {
     color: COLORS.textMuted,
@@ -930,21 +927,21 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.borderLight,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderRadius: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
   keyChipActive: {
-    backgroundColor: COLORS.cyanSoft,
-    borderColor: COLORS.cyan,
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
   },
   keyChipText: {
     color: COLORS.textSecondary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   keyChipTextActive: {
-    color: COLORS.cyan,
+    color: COLORS.bg,
   },
   photoRow: {
     flexDirection: 'row',
@@ -956,23 +953,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.cyanSoft,
+    backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
-    borderColor: 'rgba(0, 212, 255, 0.45)',
-    borderRadius: 11,
-    paddingVertical: 11,
+    borderColor: COLORS.borderLight,
+    borderRadius: 8,
+    paddingVertical: 10,
   },
   photoBtnText: {
-    color: COLORS.cyan,
+    color: COLORS.textPrimary,
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '500',
   },
   clearPhotoBtn: {
-    width: 42,
-    borderRadius: 11,
+    width: 40,
+    borderRadius: 8,
     backgroundColor: COLORS.redSoft,
     borderWidth: 1,
-    borderColor: COLORS.red,
+    borderColor: 'rgba(229, 72, 77, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -983,25 +980,25 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   colorDot: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 2,
     borderColor: 'transparent',
   },
   colorDotSelected: {
     borderColor: COLORS.white,
-    transform: [{ scale: 1.15 }],
+    transform: [{ scale: 1.12 }],
   },
   iconGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 7,
   },
   iconCell: {
     width: '14.5%',
     aspectRatio: 1,
-    borderRadius: 11,
+    borderRadius: 8,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -1015,14 +1012,14 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.redSoft,
     borderWidth: 1,
-    borderColor: 'rgba(255, 42, 75, 0.45)',
-    borderRadius: 13,
-    paddingVertical: 13,
+    borderColor: 'rgba(229, 72, 77, 0.35)',
+    borderRadius: 8,
+    paddingVertical: 12,
     marginTop: 4,
   },
   deleteBtnText: {
     color: COLORS.red,
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

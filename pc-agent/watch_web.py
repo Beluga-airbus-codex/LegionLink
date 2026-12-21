@@ -11,89 +11,88 @@ WATCH_HTML = r"""<!DOCTYPE html>
 <style>
   :root {
     --bg: #000000;
-    --card: #131722;
-    --elev: #1B2233;
-    --border: #252E42;
-    --cyan: #00D4FF;
-    --blue: #3B82F6;
-    --red: #FF2A4B;
-    --green: #10B981;
-    --amber: #F59E0B;
-    --text: #F8FAFC;
-    --muted: #94A3B8;
+    --card: #141416;
+    --elev: #1C1C1F;
+    --border: #26262A;
+    --cyan: #4C9AFF;
+    --blue: #E4E4E7;
+    --red: #E5484D;
+    --green: #30A46C;
+    --amber: #E5A00D;
+    --text: #F4F4F5;
+    --muted: #A1A1AA;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Compact", "Segoe UI", sans-serif;
-    font-size: 13px; overflow-x: hidden;
+    font-size: 13px; overflow-x: hidden; font-variant-numeric: tabular-nums;
   }
   .wrap { max-width: 260px; margin: 0 auto; padding: 6px 6px 20px; }
   .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; gap: 4px; }
-  .brand { font-weight: 900; font-size: 12px; letter-spacing: 0.5px; }
-  .brand span { color: var(--cyan); }
-  .pill { font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #1D2536; color: var(--muted); }
-  .pill.ok { background: rgba(16,185,129,0.2); color: var(--green); }
-  .pill.err { background: rgba(255,42,75,0.2); color: var(--red); }
+  .brand { font-weight: 600; font-size: 12px; letter-spacing: -0.2px; }
+  .pill { font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+  .pill.ok { color: var(--green); }
+  .pill.err { color: var(--red); }
 
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 7px; }
-  .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 9px; padding: 6px 2px; font-size: 10px; font-weight: 800; text-align: center; cursor: pointer; }
-  .tab.active { background: rgba(0,212,255,0.16); border-color: var(--cyan); color: var(--cyan); }
+  .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); border-radius: 7px; padding: 6px 2px; font-size: 10px; font-weight: 500; text-align: center; cursor: pointer; }
+  .tab.active { background: var(--text); border-color: var(--text); color: #000; font-weight: 600; }
 
   .view { display: none; }
   .view.active { display: block; }
 
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
   .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 6px; }
-  .gcard { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 7px 4px; text-align: center; }
-  .gtitle { font-size: 9px; font-weight: 900; letter-spacing: 0.8px; }
-  .gval { font-size: 20px; font-weight: 900; margin: 2px 0; }
-  .gsub { font-size: 9px; color: var(--muted); font-weight: 700; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 6px; }
+  .gcard { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 4px; text-align: center; }
+  .gtitle { font-size: 9px; font-weight: 600; letter-spacing: 0.5px; color: var(--muted); }
+  .gval { font-size: 19px; font-weight: 700; margin: 2px 0; }
+  .gsub { font-size: 9px; color: var(--muted); font-weight: 500; }
 
-  .bar-bg { height: 6px; background: #1E2638; border-radius: 999px; overflow: hidden; margin-top: 4px; }
-  .bar-fill { height: 100%; background: var(--cyan); border-radius: 999px; transition: width 0.25s; }
-  .kv { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; }
+  .bar-bg { height: 4px; background: #26262A; border-radius: 2px; overflow: hidden; margin-top: 5px; }
+  .bar-fill { height: 100%; background: var(--text); border-radius: 2px; transition: width 0.25s; }
+  .kv { display: flex; justify-content: space-between; font-size: 10px; font-weight: 500; }
   .muted { color: var(--muted); }
 
   .btn {
     width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text);
-    border-radius: 11px; padding: 9px 4px; font-size: 11px; font-weight: 800; text-align: center;
+    border-radius: 8px; padding: 8px 4px; font-size: 11px; font-weight: 500; text-align: center;
     cursor: pointer; user-select: none;
   }
-  .btn:active { opacity: 0.72; transform: scale(0.97); }
-  .btn.q.on { background: rgba(0,212,255,0.2); border-color: var(--cyan); color: var(--cyan); }
-  .btn.b.on { background: rgba(59,130,246,0.22); border-color: var(--blue); color: var(--blue); }
-  .btn.p.on { background: rgba(255,42,75,0.22); border-color: var(--red); color: var(--red); }
-  .btn.g.on { background: rgba(16,185,129,0.2); border-color: var(--green); color: var(--green); }
-  .btn.cyan { background: var(--cyan); color: #000; border-color: var(--cyan); }
-  .btn.red { background: rgba(255,42,75,0.18); color: var(--red); border-color: rgba(255,42,75,0.5); }
+  .btn:active { opacity: 0.72; transform: scale(0.98); }
+  .btn.q.on { background: rgba(76,154,255,0.14); border-color: var(--cyan); color: var(--cyan); }
+  .btn.b.on { background: rgba(228,228,231,0.14); border-color: var(--blue); color: var(--blue); }
+  .btn.p.on { background: rgba(229,72,77,0.16); border-color: var(--red); color: var(--red); }
+  .btn.g.on { background: rgba(48,164,108,0.14); border-color: var(--green); color: var(--green); }
+  .btn.cyan { background: var(--text); color: #000; border-color: var(--text); font-weight: 600; }
+  .btn.red { background: rgba(229,72,77,0.12); color: var(--red); border-color: rgba(229,72,77,0.35); }
 
   .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .mtile {
-    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
     padding: 8px 4px; text-align: center; cursor: pointer; overflow: hidden;
   }
-  .mtile:active { opacity: 0.75; transform: scale(0.96); }
-  .mtile img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; display: block; margin: 0 auto 4px; }
-  .mname { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mtile:active { opacity: 0.75; transform: scale(0.97); }
+  .mtile img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; display: block; margin: 0 auto 4px; }
+  .mname { font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .pin-box { display: flex; gap: 5px; margin-top: 6px; }
   input {
-    width: 100%; background: #0B0D12; border: 1px solid var(--border); border-radius: 9px;
-    color: var(--cyan); font-weight: 800; font-size: 14px; padding: 7px 8px; text-align: center; letter-spacing: 2px;
+    width: 100%; background: #0C0C0E; border: 1px solid var(--border); border-radius: 7px;
+    color: var(--text); font-weight: 600; font-size: 14px; padding: 7px 8px; text-align: center; letter-spacing: 2px;
   }
   #toast {
-    position: fixed; left: 8px; right: 8px; bottom: 8px; background: rgba(19,23,34,0.96);
-    border: 1px solid var(--cyan); color: #fff; font-size: 10px; font-weight: 700;
-    padding: 6px 8px; border-radius: 10px; text-align: center; display: none; z-index: 99;
+    position: fixed; left: 8px; right: 8px; bottom: 8px; background: var(--elev);
+    border: 1px solid #323238; color: var(--text); font-size: 10px; font-weight: 500;
+    padding: 6px 8px; border-radius: 7px; text-align: center; display: none; z-index: 99;
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand">LEGION<span>WATCH</span></div>
+    <div class="brand">LegionLink</div>
     <div id="status" class="pill">...</div>
   </div>
 
@@ -115,14 +114,14 @@ WATCH_HTML = r"""<!DOCTYPE html>
   <div id="v0" class="view active">
     <div class="row2">
       <div class="gcard">
-        <div class="gtitle" style="color:var(--cyan);">CPU</div>
+        <div class="gtitle">CPU</div>
         <div id="cpuMain" class="gval">--</div>
-        <div id="cpuSub" class="gsub">LOAD --%</div>
+        <div id="cpuSub" class="gsub">--%</div>
       </div>
       <div class="gcard">
-        <div class="gtitle" style="color:var(--red);">GPU</div>
+        <div class="gtitle">GPU</div>
         <div id="gpuMain" class="gval">--</div>
-        <div id="gpuSub" class="gsub">LOAD --%</div>
+        <div id="gpuSub" class="gsub">--%</div>
       </div>
     </div>
 
@@ -133,12 +132,12 @@ WATCH_HTML = r"""<!DOCTYPE html>
 
     <div class="row2">
       <div class="card" style="margin:0;text-align:center;">
-        <div class="muted" style="font-size:9px;font-weight:700;">АКБ</div>
-        <div id="batTxt" style="font-size:14px;font-weight:900;color:var(--green);">--%</div>
+        <div class="muted" style="font-size:9px;font-weight:500;">АКБ</div>
+        <div id="batTxt" style="font-size:14px;font-weight:700;color:var(--text);">--%</div>
       </div>
       <div class="card" style="margin:0;text-align:center;">
-        <div class="muted" style="font-size:9px;font-weight:700;">ЭКРАН</div>
-        <div id="hzTxt" style="font-size:14px;font-weight:900;color:var(--cyan);">-- Гц</div>
+        <div class="muted" style="font-size:9px;font-weight:500;">ЭКРАН</div>
+        <div id="hzTxt" style="font-size:14px;font-weight:700;color:var(--text);">-- Гц</div>
       </div>
     </div>
   </div>
@@ -154,7 +153,7 @@ WATCH_HTML = r"""<!DOCTYPE html>
     <button id="btnCons" class="btn g" style="margin-bottom:6px;" onclick="toggleCons()">АКБ 80%: --</button>
 
     <div class="card">
-      <div class="kv" style="margin-bottom:5px;"><span class="muted">Звук</span><span id="volTxt" style="color:var(--cyan);">--%</span></div>
+      <div class="kv" style="margin-bottom:5px;"><span class="muted">Звук</span><span id="volTxt" style="color:var(--text);">--%</span></div>
       <div class="row3" style="margin:0;">
         <button class="btn" onclick="cmd('volume_down',{step:5})">-5%</button>
         <button class="btn" onclick="cmd('volume_mute')">Мут</button>
@@ -169,8 +168,8 @@ WATCH_HTML = r"""<!DOCTYPE html>
     </div>
 
     <div class="row2" style="margin:0;">
-      <button class="btn" style="color:var(--cyan);" onclick="cmd('system_lock')">🔒 Блок</button>
-      <button class="btn red" onclick="if(confirm('Перевести ПК в сон?')) cmd('system_sleep')">🌙 Сон</button>
+      <button class="btn" onclick="cmd('system_lock')">Блок</button>
+      <button class="btn red" onclick="if(confirm('Перевести ПК в сон?')) cmd('system_sleep')">Сон</button>
     </div>
   </div>
 

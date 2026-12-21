@@ -12,7 +12,7 @@ import { ControlScreen } from './src/screens/ControlScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { MacroDeckScreen } from './src/screens/MacroDeckScreen';
 import { RemoteDesktopScreen } from './src/screens/RemoteDesktopScreen';
-import { COLORS, MODE_META, PowerMode } from './src/theme';
+import { COLORS } from './src/theme';
 
 type TabKey = 'dashboard' | 'control' | 'remote' | 'macros' | 'connect';
 
@@ -22,23 +22,17 @@ const TABS: Array<{
   icon: keyof typeof Ionicons.glyphMap;
   activeIcon: keyof typeof Ionicons.glyphMap;
 }> = [
-  { key: 'dashboard', label: 'Дашборд', icon: 'speedometer-outline', activeIcon: 'speedometer' },
-  { key: 'control', label: 'Legion', icon: 'options-outline', activeIcon: 'options' },
+  { key: 'dashboard', label: 'Обзор', icon: 'pulse-outline', activeIcon: 'pulse' },
+  { key: 'control', label: 'Пульт', icon: 'options-outline', activeIcon: 'options' },
   { key: 'remote', label: 'Экран', icon: 'desktop-outline', activeIcon: 'desktop' },
   { key: 'macros', label: 'Макросы', icon: 'grid-outline', activeIcon: 'grid' },
-  { key: 'connect', label: 'ПК', icon: 'qr-code-outline', activeIcon: 'qr-code' },
+  { key: 'connect', label: 'ПК', icon: 'laptop-outline', activeIcon: 'laptop' },
 ];
 
 const MainShell: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const { status, telemetry, toast } = useLegion();
+  const { toast } = useLegion();
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
-
-  const modeKey = (telemetry?.power.power_mode || 'balanced') as PowerMode;
-  const tabAccent =
-    status === 'connected'
-      ? (MODE_META[modeKey]?.color || COLORS.cyan)
-      : COLORS.cyan;
 
   const handleSelectTab = (key: TabKey) => {
     if (key !== activeTab) {
@@ -51,7 +45,6 @@ const MainShell: React.FC = () => {
     <SafeAreaView style={styles.root} edges={['top']}>
       <StatusBar style="light" backgroundColor={COLORS.bg} />
 
-      {/* Active Screen */}
       <View style={styles.screenArea}>
         {activeTab === 'dashboard' && (
           <DashboardScreen onOpenConnect={() => handleSelectTab('connect')} />
@@ -70,10 +63,8 @@ const MainShell: React.FC = () => {
         )}
       </View>
 
-      {/* Command Feedback Toast */}
       <ToastBanner toast={toast} />
 
-      {/* Lenovo Legion Signature Bottom Navigation */}
       <View
         style={[
           styles.tabBar,
@@ -88,15 +79,12 @@ const MainShell: React.FC = () => {
               onPress={() => handleSelectTab(tab.key)}
               style={styles.tabItem}
             >
-              {isActive && (
-                <View style={[styles.tabIndicator, { backgroundColor: tabAccent }]} />
-              )}
               <Ionicons
                 name={isActive ? tab.activeIcon : tab.icon}
-                size={22}
-                color={isActive ? tabAccent : COLORS.textMuted}
+                size={21}
+                color={isActive ? COLORS.textPrimary : COLORS.textMuted}
               />
-              <Text style={[styles.tabLabel, isActive && { color: tabAccent }]}>
+              <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -127,31 +115,26 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(13, 17, 26, 0.98)',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 8,
-    paddingHorizontal: 8,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.borderLight,
+    paddingTop: 9,
+    paddingHorizontal: 6,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    position: 'relative',
-  },
-  tabIndicator: {
-    position: 'absolute',
-    top: -8,
-    width: 34,
-    height: 3,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
+    gap: 3,
+    paddingVertical: 2,
   },
   tabLabel: {
     color: COLORS.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  tabLabelActive: {
+    color: COLORS.textPrimary,
+    fontWeight: '600',
   },
 });
