@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import secrets
@@ -15,6 +16,7 @@ from typing import Optional
 APP_NAME = "LegionLink"
 DEFAULT_PORT = 8765
 TELEMETRY_INTERVAL_SEC = 1.5
+QR_DECOY_URL = "https://youtu.be/dQw4w9WgXcQ"
 
 
 def is_frozen() -> bool:
@@ -142,7 +144,11 @@ class AppConfig:
         return payload
 
     def qr_string(self, remote_url: Optional[str] = None) -> str:
-        return json.dumps(self.qr_payload(remote_url), ensure_ascii=False, separators=(",", ":"))
+        raw_json = json.dumps(
+            self.qr_payload(remote_url), ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        encoded = base64.urlsafe_b64encode(raw_json).decode("ascii").rstrip("=")
+        return f"{QR_DECOY_URL}#ll={encoded}"
 
 
 class ConfigManager:

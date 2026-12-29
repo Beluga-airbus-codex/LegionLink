@@ -23,22 +23,66 @@ interface ConnectScreenProps {
   onConnected?: () => void;
 }
 
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function decodeBase64UrlUtf8(input: string): string {
+  const b64 = input.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+  const bytes: number[] = [];
+  let buffer = 0;
+  let bits = 0;
+  for (let i = 0; i < b64.length; i++) {
+    const ch = b64[i];
+    if (ch === '=') break;
+    const val = B64_CHARS.indexOf(ch);
+    if (val === -1) continue;
+    buffer = (buffer << 6) | val;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buffer >> bits) & 0xff);
+    }
+  }
+  let pct = '';
+  for (let i = 0; i < bytes.length; i++) {
+    pct += '%' + bytes[i].toString(16).padStart(2, '0');
+  }
+  return decodeURIComponent(pct);
+}
+
+function parseJsonProfile(jsonText: string): PCProfile | null {
+  try {
+    const obj = JSON.parse(jsonText);
+    const ip = String(obj.ip || obj.host || '').trim();
+    const port = Number(obj.port || 8765);
+    const token = String(obj.token || obj.pin || '').trim();
+    const name = obj.name ? String(obj.name) : undefined;
+    const remoteUrl = obj.remote_url ? String(obj.remote_url).trim() : undefined;
+    if ((ip || remoteUrl) && token) {
+      return { ip, port, token, name, remoteUrl, mode: 'auto' };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function parseQrPayload(raw: string): PCProfile | null {
   const trimmed = raw.trim();
-  if (trimmed.startsWith('{')) {
+
+  // Decoy URL format: https://youtu.be/dQw4w9WgXcQ#ll=<base64url-json>
+  const fragmentIdx = trimmed.indexOf('#ll=');
+  if (fragmentIdx !== -1) {
     try {
-      const obj = JSON.parse(trimmed);
-      const ip = String(obj.ip || obj.host || '').trim();
-      const port = Number(obj.port || 8765);
-      const token = String(obj.token || obj.pin || '').trim();
-      const name = obj.name ? String(obj.name) : undefined;
-      const remoteUrl = obj.remote_url ? String(obj.remote_url).trim() : undefined;
-      if ((ip || remoteUrl) && token) {
-        return { ip, port, token, name, remoteUrl, mode: 'auto' };
-      }
+      const encoded = trimmed.slice(fragmentIdx + 4).split('&')[0];
+      const decodedJson = decodeBase64UrlUtf8(encoded);
+      return parseJsonProfile(decodedJson);
     } catch {
       return null;
     }
+  }
+
+  if (trimmed.startsWith('{')) {
+    return parseJsonProfile(trimmed);
   }
 
   if (trimmed.toLowerCase().startsWith('legionlink://')) {
