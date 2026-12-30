@@ -23,10 +23,10 @@ interface ControlScreenProps {
 const MODES: PowerMode[] = ['quiet', 'balanced', 'performance'];
 
 const SHUTDOWN_PRESETS = [
-  { label: '15 мин', seconds: 15 * 60 },
-  { label: '30 мин', seconds: 30 * 60 },
-  { label: '60 мин', seconds: 60 * 60 },
-  { label: '2 часа', seconds: 120 * 60 },
+  { label: '15м', seconds: 15 * 60 },
+  { label: '30м', seconds: 30 * 60 },
+  { label: '60м', seconds: 60 * 60 },
+  { label: '2ч', seconds: 120 * 60 },
 ];
 
 function formatCountdown(sec: number): string {
@@ -40,6 +40,9 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
 
   const serverVolume = telemetry?.audio.volume ?? 50;
   const isMuted = Boolean(telemetry?.audio.muted);
+  const serverBrightness = telemetry?.display.brightness ?? 70;
+  const currentHz = telemetry?.display.refresh_rate_hz ?? null;
+  const availableHz = telemetry?.display.available_hz ?? [];
   const activeMode = (telemetry?.power.power_mode || 'balanced') as PowerMode;
   const conservationOn = Boolean(telemetry?.power.conservation_mode);
   const lltAvailable = Boolean(telemetry?.power.llt_available);
@@ -48,11 +51,20 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
   const [localVol, setLocalVol] = useState<number>(serverVolume);
   const [draggingVol, setDraggingVol] = useState(false);
 
+  const [localBright, setLocalBright] = useState<number>(serverBrightness);
+  const [draggingBright, setDraggingBright] = useState(false);
+
   useEffect(() => {
     if (!draggingVol && telemetry?.audio.volume != null) {
       setLocalVol(telemetry.audio.volume);
     }
   }, [draggingVol, telemetry?.audio.volume]);
+
+  useEffect(() => {
+    if (!draggingBright && telemetry?.display.brightness != null) {
+      setLocalBright(telemetry.display.brightness);
+    }
+  }, [draggingBright, telemetry?.display.brightness]);
 
   const handleSelectMode = (mode: PowerMode) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
@@ -64,15 +76,10 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
     sendCommand('set_conservation_mode', { enabled: value });
   };
 
-  const handleLock = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    sendCommand('system_lock');
-  };
-
   const handleSleep = () => {
     Alert.alert(
-      'Перевести ноутбук в сон?',
-      'Соединение LegionLink будет приостановлено до пробуждения ПК.',
+      'Перевести ПК в сон?',
+      'Соединение будет приостановлено до пробуждения.',
       [
         { text: 'Отмена', style: 'cancel' },
         {
@@ -87,10 +94,28 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
     );
   };
 
+  const handleReboot = () => {
+    Alert.alert(
+      'Перезагрузить ПК?',
+      'Компьютер перезагрузится через 3 секунды.',
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Перезагрузить',
+          style: 'destructive',
+          onPress: () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+            sendCommand('system_reboot');
+          },
+        },
+      ]
+    );
+  };
+
   const handleScheduleShutdown = (label: string, seconds: number) => {
     Alert.alert(
       `Выключение через ${label}?`,
-      'Вы сможете отменить таймер в любой момент до выключения.',
+      'Таймер можно отменить в любой момент.',
       [
         { text: 'Отмена', style: 'cancel' },
         {
@@ -107,22 +132,17 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-      {/* Header */}
+      {/* Compact Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Управление</Text>
-          <Text style={styles.subtitle}>Охлаждение, звук и питание ПК</Text>
-        </View>
+        <Text style={styles.title}>Пульт управления</Text>
         <StatusBadge status={status} latencyMs={latencyMs} onPress={onOpenConnect} />
       </View>
 
-      {/* Thermal / Performance Modes */}
+      {/* Thermal Modes + Battery Limit */}
       <View style={styles.card}>
-        <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardTitle}>Режим производительности</Text>
-          <Text style={styles.backendTag}>
-            {lltAvailable ? 'LLT CLI' : 'Windows'}
-          </Text>
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardTitle}>Охлаждение Legion</Text>
+          <Text style={styles.tag}>{lltAvailable ? 'LLT CLI' : 'Windows'}</Text>
         </View>
 
         <View style={styles.modesGrid}>
@@ -145,29 +165,20 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
                     { backgroundColor: isActive ? meta.color : COLORS.borderLight },
                   ]}
                 />
-                <Text
-                  style={[styles.modeName, isActive && styles.modeNameActive]}
-                  numberOfLines={1}
-                >
-                  {meta.label}
+                <Text style={[styles.modeName, isActive && styles.modeNameActive]}>
+                  {meta.subtitle}
                 </Text>
-                <Text style={styles.modeSub}>{meta.subtitle}</Text>
               </Pressable>
             );
           })}
         </View>
-      </View>
 
-      {/* Battery Conservation Mode (80%) */}
-      <View style={styles.card}>
-        <View style={styles.conservationRow}>
-          <View style={styles.conservationTextWrap}>
-            <Text style={styles.cardTitle}>Лимит заряда 80%</Text>
-            <Text style={styles.cardDesc}>
-              {lltAvailable
-                ? 'Conservation Mode снижает износ батареи при работе от сети'
-                : 'Требуется Lenovo Legion Toolkit с включённым CLI'}
-            </Text>
+        <View style={styles.divider} />
+
+        <View style={styles.rowBetween}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.inlineLabel}>Лимит заряда АКБ 80%</Text>
+            <Text style={styles.inlineSub}>Conservation Mode при работе от сети</Text>
           </View>
           <Switch
             value={conservationOn}
@@ -178,11 +189,62 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
         </View>
       </View>
 
-      {/* Volume Control */}
+      {/* Display: Brightness + Refresh Rate */}
       <View style={styles.card}>
-        <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardTitle}>Громкость</Text>
-          <Text style={[styles.volReadout, isMuted && { color: COLORS.red }]}>
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardTitle}>Дисплей и яркость</Text>
+          <Text style={styles.readout}>
+            {telemetry?.display.brightness != null ? `${Math.round(localBright)}%` : '—'}
+          </Text>
+        </View>
+
+        <Slider
+          style={styles.slider}
+          minimumValue={0}
+          maximumValue={100}
+          step={5}
+          value={localBright}
+          minimumTrackTintColor={COLORS.textPrimary}
+          maximumTrackTintColor={COLORS.surfacePressed}
+          thumbTintColor={COLORS.white}
+          onSlidingStart={() => setDraggingBright(true)}
+          onValueChange={(v) => setLocalBright(Math.round(v))}
+          onSlidingComplete={(v) => {
+            const rounded = Math.round(v);
+            setLocalBright(rounded);
+            setDraggingBright(false);
+            sendCommand('brightness_set', { level: rounded }, true);
+          }}
+        />
+
+        {availableHz.length > 0 && (
+          <View style={styles.hzRow}>
+            {availableHz.map((hz) => {
+              const active = currentHz === hz;
+              return (
+                <Pressable
+                  key={hz}
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    sendCommand('set_refresh_rate', { hz });
+                  }}
+                  style={[styles.hzChip, active && styles.hzChipActive]}
+                >
+                  <Text style={[styles.hzChipText, active && styles.hzChipTextActive]}>
+                    {hz} Гц
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      {/* Audio & Media combined */}
+      <View style={styles.card}>
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardTitle}>Звук и медиа</Text>
+          <Text style={[styles.readout, isMuted && { color: COLORS.red }]}>
             {isMuted ? 'Без звука' : `${Math.round(localVol)}%`}
           </Text>
         </View>
@@ -206,134 +268,125 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
           }}
         />
 
-        <View style={styles.volBtnRow}>
+        <View style={styles.btnRow}>
           <Pressable
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
               sendCommand('volume_down', { step: 5 }, true);
             }}
-            style={({ pressed }) => [styles.smallActionBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.compactBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="remove" size={18} color={COLORS.textPrimary} />
-            <Text style={styles.smallActionText}>5%</Text>
+            <Text style={styles.compactBtnText}>-5%</Text>
           </Pressable>
-
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
               sendCommand('volume_mute');
             }}
             style={({ pressed }) => [
-              styles.smallActionBtn,
-              isMuted && styles.muteBtnActive,
+              styles.compactBtn,
+              isMuted && styles.dangerBtn,
               pressed && styles.pressed,
             ]}
           >
             <Ionicons
               name={isMuted ? 'volume-mute' : 'volume-off-outline'}
-              size={16}
+              size={15}
               color={isMuted ? COLORS.red : COLORS.textPrimary}
             />
-            <Text style={[styles.smallActionText, isMuted && { color: COLORS.red }]}>
-              {isMuted ? 'Вкл.' : 'Мут'}
-            </Text>
           </Pressable>
-
           <Pressable
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
               sendCommand('volume_up', { step: 5 }, true);
             }}
-            style={({ pressed }) => [styles.smallActionBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.compactBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="add" size={18} color={COLORS.textPrimary} />
-            <Text style={styles.smallActionText}>5%</Text>
+            <Text style={styles.compactBtnText}>+5%</Text>
+          </Pressable>
+
+          <View style={styles.btnSep} />
+
+          <Pressable
+            onPress={() => sendCommand('media_prev')}
+            style={({ pressed }) => [styles.compactBtn, pressed && styles.pressed]}
+          >
+            <Ionicons name="play-skip-back" size={15} color={COLORS.textPrimary} />
+          </Pressable>
+          <Pressable
+            onPress={() => sendCommand('media_play_pause')}
+            style={({ pressed }) => [styles.compactBtnPrimary, pressed && { opacity: 0.85 }]}
+          >
+            <Ionicons name="play" size={15} color={COLORS.bg} />
+          </Pressable>
+          <Pressable
+            onPress={() => sendCommand('media_next')}
+            style={({ pressed }) => [styles.compactBtn, pressed && styles.pressed]}
+          >
+            <Ionicons name="play-skip-forward" size={15} color={COLORS.textPrimary} />
           </Pressable>
         </View>
       </View>
 
-      {/* Media Player */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Медиа</Text>
-        <View style={styles.mediaRow}>
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              sendCommand('media_prev');
-            }}
-            style={({ pressed }) => [styles.mediaBtn, pressed && styles.pressed]}
-          >
-            <Ionicons name="play-skip-back" size={19} color={COLORS.textPrimary} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-              sendCommand('media_play_pause');
-            }}
-            style={({ pressed }) => [styles.mediaPlayBtn, pressed && { opacity: 0.85 }]}
-          >
-            <Ionicons name="play" size={18} color={COLORS.bg} />
-            <Text style={styles.mediaPlayDivider}>/</Text>
-            <Ionicons name="pause" size={18} color={COLORS.bg} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              sendCommand('media_next');
-            }}
-            style={({ pressed }) => [styles.mediaBtn, pressed && styles.pressed]}
-          >
-            <Ionicons name="play-skip-forward" size={19} color={COLORS.textPrimary} />
-          </Pressable>
-        </View>
-      </View>
-
-      {/* PC Power Controls */}
+      {/* Power Actions & Shutdown Timer */}
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Питание ПК</Text>
 
-        <View style={styles.powerRow}>
+        <View style={styles.btnRow}>
           <Pressable
-            onPress={handleLock}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              sendCommand('system_lock');
+            }}
             style={({ pressed }) => [styles.powerBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="lock-closed-outline" size={18} color={COLORS.textPrimary} />
-            <Text style={styles.powerBtnLabel}>Блокировка</Text>
+            <Ionicons name="lock-closed-outline" size={16} color={COLORS.textPrimary} />
+            <Text style={styles.powerBtnLabel}>Блок</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              sendCommand('monitor_off');
+            }}
+            style={({ pressed }) => [styles.powerBtn, pressed && styles.pressed]}
+          >
+            <Ionicons name="eye-off-outline" size={16} color={COLORS.textPrimary} />
+            <Text style={styles.powerBtnLabel}>Экран</Text>
           </Pressable>
 
           <Pressable
             onPress={handleSleep}
             style={({ pressed }) => [styles.powerBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="moon-outline" size={18} color={COLORS.textPrimary} />
+            <Ionicons name="moon-outline" size={16} color={COLORS.textPrimary} />
             <Text style={styles.powerBtnLabel}>Сон</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={handleReboot}
+            style={({ pressed }) => [styles.powerBtn, pressed && styles.pressed]}
+          >
+            <Ionicons name="refresh-outline" size={16} color={COLORS.amber} />
+            <Text style={styles.powerBtnLabel}>Ребут</Text>
           </Pressable>
         </View>
 
-        <Text style={styles.timerHeading}>Таймер выключения</Text>
-
         {shutdownRem != null && shutdownRem > 0 ? (
           <View style={styles.countdownBox}>
-            <View style={styles.countdownLeft}>
-              <Ionicons name="timer-outline" size={18} color={COLORS.red} />
-              <Text style={styles.countdownText}>
-                Через {formatCountdown(shutdownRem)}
-              </Text>
-            </View>
+            <Text style={styles.countdownText}>
+              Выключение через {formatCountdown(shutdownRem)}
+            </Text>
             <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-                sendCommand('system_shutdown_cancel');
-              }}
+              onPress={() => sendCommand('system_shutdown_cancel')}
               style={styles.cancelTimerBtn}
             >
               <Text style={styles.cancelTimerText}>Отменить</Text>
             </Pressable>
           </View>
         ) : (
-          <View style={styles.timerGrid}>
+          <View style={styles.timerRow}>
+            <Text style={styles.timerLabel}>Таймер:</Text>
             {SHUTDOWN_PRESETS.map((preset) => (
               <Pressable
                 key={preset.seconds}
@@ -353,37 +406,31 @@ export const ControlScreen: React.FC<ControlScreenProps> = ({ onOpenConnect }) =
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: {
-    padding: 16,
-    paddingBottom: 96,
-    gap: 12,
+    padding: 12,
+    paddingBottom: 24,
+    gap: 8,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '600',
     letterSpacing: -0.3,
   },
-  subtitle: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    marginTop: 2,
-  },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 10,
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 14,
-    gap: 11,
+    padding: 12,
+    gap: 9,
   },
-  cardHeaderRow: {
+  rowBetween: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -391,163 +438,165 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     color: COLORS.textPrimary,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
-  cardDesc: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 2,
-  },
-  backendTag: {
+  tag: {
     color: COLORS.textMuted,
     fontSize: 11,
     fontWeight: '500',
   },
+  readout: {
+    color: COLORS.textPrimary,
+    fontSize: 13,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
   modesGrid: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   modeTile: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    gap: 5,
+    borderRadius: 7,
+    paddingVertical: 9,
   },
   modeTileActive: {
     backgroundColor: COLORS.surfaceElevated,
     borderColor: COLORS.borderLight,
   },
   modeLed: {
-    width: 18,
-    height: 3,
-    borderRadius: 2,
-    marginBottom: 2,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   modeName: {
     color: COLORS.textSecondary,
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   modeNameActive: {
     color: COLORS.textPrimary,
+    fontWeight: '600',
   },
-  modeSub: {
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: COLORS.border,
+  },
+  inlineLabel: {
+    color: COLORS.textPrimary,
+    fontSize: 12.5,
+    fontWeight: '500',
+  },
+  inlineSub: {
     color: COLORS.textMuted,
     fontSize: 11,
-    fontWeight: '400',
-  },
-  conservationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  conservationTextWrap: {
-    flex: 1,
-  },
-  volReadout: {
-    color: COLORS.textPrimary,
-    fontSize: 14,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    marginTop: 1,
   },
   slider: {
     width: '100%',
-    height: 34,
+    height: 30,
   },
-  volBtnRow: {
+  hzRow: {
     flexDirection: 'row',
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 6,
   },
-  smallActionBtn: {
+  hzChip: {
     flex: 1,
+    minWidth: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 6,
+    paddingVertical: 7,
+  },
+  hzChipActive: {
+    backgroundColor: COLORS.textPrimary,
+    borderColor: COLORS.textPrimary,
+  },
+  hzChipText: {
+    color: COLORS.textSecondary,
+    fontSize: 11.5,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  hzChipTextActive: {
+    color: COLORS.bg,
+  },
+  btnRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  compactBtn: {
+    flex: 1,
+    height: 36,
+    borderRadius: 7,
+    backgroundColor: COLORS.surfaceElevated,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactBtnPrimary: {
+    flex: 1.15,
+    height: 36,
+    borderRadius: 7,
+    backgroundColor: COLORS.textPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactBtnText: {
+    color: COLORS.textPrimary,
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  dangerBtn: {
+    backgroundColor: COLORS.redSoft,
+    borderColor: 'rgba(229, 72, 77, 0.35)',
+  },
+  btnSep: {
+    width: 1,
+    height: 20,
+    backgroundColor: COLORS.borderLight,
+    marginHorizontal: 1,
+  },
+  powerBtn: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
+    borderRadius: 7,
     paddingVertical: 10,
-  },
-  muteBtnActive: {
-    backgroundColor: COLORS.redSoft,
-    borderColor: 'rgba(229, 72, 77, 0.35)',
-  },
-  smallActionText: {
-    color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: '500',
-    fontVariant: ['tabular-nums'],
-  },
-  mediaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  mediaBtn: {
-    flex: 1,
-    height: 46,
-    borderRadius: 8,
-    backgroundColor: COLORS.surfaceElevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mediaPlayBtn: {
-    flex: 1.4,
-    height: 46,
-    borderRadius: 8,
-    backgroundColor: COLORS.textPrimary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  mediaPlayDivider: {
-    color: COLORS.bg,
-    fontSize: 14,
-    fontWeight: '700',
-    marginHorizontal: 2,
-  },
-  powerRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  powerBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: COLORS.surfaceElevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingVertical: 12,
   },
   powerBtnLabel: {
     color: COLORS.textPrimary,
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '500',
   },
-  timerHeading: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  timerGrid: {
+  timerRow: {
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    gap: 6,
+  },
+  timerLabel: {
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+    fontWeight: '500',
   },
   timerChip: {
     flex: 1,
@@ -556,12 +605,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.bg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingVertical: 9,
+    borderRadius: 6,
+    paddingVertical: 7,
   },
   timerChipText: {
     color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
@@ -572,29 +621,25 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.redSoft,
     borderWidth: 1,
     borderColor: 'rgba(229, 72, 77, 0.4)',
-    borderRadius: 8,
-    padding: 11,
-  },
-  countdownLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   countdownText: {
     color: COLORS.textPrimary,
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
   cancelTimerBtn: {
     backgroundColor: COLORS.red,
-    borderRadius: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    borderRadius: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   cancelTimerText: {
     color: COLORS.white,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   pressed: {

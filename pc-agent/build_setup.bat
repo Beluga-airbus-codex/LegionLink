@@ -53,7 +53,7 @@ if errorlevel 1 (
 echo.
 echo ========================================================
 echo   DONE! Installer created in:
-echo   %~dp0dist\LegionLink-Setup-1.3.0.exe
+echo   %~dp0dist\LegionLink-Setup-2.0.0.exe
 echo ========================================================
 echo.
 pause

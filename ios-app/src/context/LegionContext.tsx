@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 
 import {
+  CommandAck,
   ConnectionStatus,
   InstalledApp,
   MacroItem,
@@ -125,6 +126,11 @@ interface LegionContextValue {
   removeProfile: (id: string) => Promise<void>;
   forgetSavedProfile: () => Promise<void>;
   sendCommand: (action: string, params?: Record<string, unknown>, silent?: boolean) => boolean;
+  sendCommandAsync: (
+    action: string,
+    params?: Record<string, unknown>,
+    timeoutMs?: number
+  ) => Promise<CommandAck>;
   fetchInstalledApps: (force?: boolean) => void;
   saveMacro: (macro: Partial<MacroItem> & { use_app_icon?: boolean }) => boolean;
   deleteMacro: (id: string) => boolean;
@@ -158,6 +164,7 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const silentCmdIdsRef = useRef<Set<string>>(new Set());
+  const pendingAcksRef = useRef<Map<string, (ack: CommandAck) => void>>(new Map());
   const retryCountRef = useRef<number>(0);
 
   const showToast = useCallback((text: string, ok: boolean = true) => {
@@ -335,6 +342,16 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             const id = String(msg.id || '');
             const isSilent = silentCmdIdsRef.current.has(id);
             silentCmdIdsRef.current.delete(id);
+
+            const resolver = pendingAcksRef.current.get(id);
+            if (resolver) {
+              pendingAcksRef.current.delete(id);
+              resolver({
+                ok: Boolean(msg.ok),
+                message: String(msg.message || ''),
+                data: msg.data,
+              });
+            }
 
             if (
               (msg.action === 'get_macros' || msg.action === 'save_macro' || msg.action === 'delete_macro') &&
@@ -515,6 +532,57 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [showToast]
   );
 
+  const sendCommandAsync = useCallback(
+    (
+      action: string,
+      params: Record<string, unknown> = {},
+      timeoutMs: number = 25000
+    ): Promise<CommandAck> => {
+      return new Promise((resolve) => {
+        const ws = wsRef.current;
+        const cur = activeProfileRef.current;
+        if (!ws || ws.readyState !== WebSocket.OPEN || !cur) {
+          resolve({ ok: false, message: 'Нет подключения к ПК' });
+          return;
+        }
+
+        const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        silentCmdIdsRef.current.add(id);
+
+        const timer = setTimeout(() => {
+          if (pendingAcksRef.current.has(id)) {
+            pendingAcksRef.current.delete(id);
+            silentCmdIdsRef.current.delete(id);
+            resolve({ ok: false, message: 'Таймаут ожидания ответа от ПК' });
+          }
+        }, timeoutMs);
+
+        pendingAcksRef.current.set(id, (ack) => {
+          clearTimeout(timer);
+          resolve(ack);
+        });
+
+        try {
+          ws.send(
+            JSON.stringify({
+              type: 'command',
+              id,
+              token: cur.token,
+              action,
+              params,
+            })
+          );
+        } catch {
+          clearTimeout(timer);
+          pendingAcksRef.current.delete(id);
+          silentCmdIdsRef.current.delete(id);
+          resolve({ ok: false, message: 'Ошибка отправки команды' });
+        }
+      });
+    },
+    []
+  );
+
   const fetchInstalledApps = useCallback(
     (force: boolean = false) => {
       setLoadingApps(true);
@@ -619,6 +687,7 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       removeProfile,
       forgetSavedProfile,
       sendCommand,
+      sendCommandAsync,
       fetchInstalledApps,
       saveMacro,
       deleteMacro,
@@ -644,6 +713,7 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       removeProfile,
       forgetSavedProfile,
       sendCommand,
+      sendCommandAsync,
       fetchInstalledApps,
       saveMacro,
       deleteMacro,

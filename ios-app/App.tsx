@@ -12,9 +12,10 @@ import { ControlScreen } from './src/screens/ControlScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { MacroDeckScreen } from './src/screens/MacroDeckScreen';
 import { RemoteDesktopScreen } from './src/screens/RemoteDesktopScreen';
+import { ToolsScreen } from './src/screens/ToolsScreen';
 import { COLORS } from './src/theme';
 
-type TabKey = 'dashboard' | 'control' | 'remote' | 'macros' | 'connect';
+type TabKey = 'dashboard' | 'control' | 'tools' | 'remote' | 'macros' | 'connect';
 
 const TABS: Array<{
   key: TabKey;
@@ -24,8 +25,9 @@ const TABS: Array<{
 }> = [
   { key: 'dashboard', label: 'Обзор', icon: 'pulse-outline', activeIcon: 'pulse' },
   { key: 'control', label: 'Пульт', icon: 'options-outline', activeIcon: 'options' },
+  { key: 'tools', label: 'Шелл', icon: 'terminal-outline', activeIcon: 'terminal' },
   { key: 'remote', label: 'Экран', icon: 'desktop-outline', activeIcon: 'desktop' },
-  { key: 'macros', label: 'Макросы', icon: 'grid-outline', activeIcon: 'grid' },
+  { key: 'macros', label: 'Макро', icon: 'grid-outline', activeIcon: 'grid' },
   { key: 'connect', label: 'ПК', icon: 'laptop-outline', activeIcon: 'laptop' },
 ];
 
@@ -47,10 +49,16 @@ const MainShell: React.FC = () => {
 
       <View style={styles.screenArea}>
         {activeTab === 'dashboard' && (
-          <DashboardScreen onOpenConnect={() => handleSelectTab('connect')} />
+          <DashboardScreen
+            onOpenConnect={() => handleSelectTab('connect')}
+            onOpenTools={() => handleSelectTab('tools')}
+          />
         )}
         {activeTab === 'control' && (
           <ControlScreen onOpenConnect={() => handleSelectTab('connect')} />
+        )}
+        {activeTab === 'tools' && (
+          <ToolsScreen onOpenConnect={() => handleSelectTab('connect')} />
         )}
         {activeTab === 'remote' && (
           <RemoteDesktopScreen onOpenConnect={() => handleSelectTab('connect')} />
@@ -68,7 +76,7 @@ const MainShell: React.FC = () => {
       <View
         style={[
           styles.tabBar,
-          { paddingBottom: Math.max(insets.bottom, 10) },
+          { paddingBottom: Math.max(insets.bottom, 8) },
         ]}
       >
         {TABS.map((tab) => {
@@ -81,10 +89,13 @@ const MainShell: React.FC = () => {
             >
               <Ionicons
                 name={isActive ? tab.activeIcon : tab.icon}
-                size={21}
+                size={19}
                 color={isActive ? COLORS.textPrimary : COLORS.textMuted}
               />
-              <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
+              <Text
+                style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                numberOfLines={1}
+              >
                 {tab.label}
               </Text>
             </Pressable>
@@ -118,19 +129,19 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.borderLight,
-    paddingTop: 9,
-    paddingHorizontal: 6,
+    paddingTop: 7,
+    paddingHorizontal: 2,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
     paddingVertical: 2,
   },
   tabLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '500',
   },
   tabLabelActive: {

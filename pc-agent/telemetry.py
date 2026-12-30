@@ -142,6 +142,14 @@ class TelemetryCollector:
         self._nvml_module = None
         self._init_nvml()
 
+        # Network throughput & cached display/brightness probes
+        self._last_net_io = psutil.net_io_counters()
+        self._last_net_ts = time.monotonic()
+        self._cached_brightness: Optional[int] = None
+        self._brightness_next_try: float = 0.0
+        self._cached_hz_list: list[int] = []
+        self._hz_next_try: float = 0.0
+
     def _init_nvml(self) -> None:
         now = time.monotonic()
         if now < self._nvml_next_try:
@@ -557,6 +565,45 @@ class TelemetryCollector:
 
         battery = self._collect_battery()
         display = _get_display_info()
+        now_m = time.monotonic()
+        if force_state_refresh or now_m >= self._brightness_next_try:
+            self._cached_brightness = self.system.get_brightness()
+            self._brightness_next_try = now_m + 6.0
+        if force_state_refresh or now_m >= self._hz_next_try or not self._cached_hz_list:
+            self._cached_hz_list = self.system.get_supported_refresh_rates()
+            self._hz_next_try = now_m + 30.0
+        display["brightness"] = self._cached_brightness
+        display["available_hz"] = self._cached_hz_list
+
+        # Disk C: (or root)
+        disk: dict[str, Any] = {"used_gb": 0.0, "total_gb": 0.0, "free_gb": 0.0, "percent": 0.0}
+        try:
+            du = psutil.disk_usage("C:\\" if sys.platform == "win32" else "/")
+            disk = {
+                "used_gb": round(du.used / (1024 ** 3), 1),
+                "total_gb": round(du.total / (1024 ** 3), 1),
+                "free_gb": round(du.free / (1024 ** 3), 1),
+                "percent": round(float(du.percent), 1),
+            }
+        except Exception:
+            pass
+
+        # Live network RX / TX KB/s
+        net_rx_kbps = 0.0
+        net_tx_kbps = 0.0
+        try:
+            cur_io = psutil.net_io_counters()
+            dt = max(0.2, now_m - self._last_net_ts)
+            if cur_io and self._last_net_io:
+                net_rx_kbps = round(max(0.0, (cur_io.bytes_recv - self._last_net_io.bytes_recv) / 1024.0 / dt), 1)
+                net_tx_kbps = round(max(0.0, (cur_io.bytes_sent - self._last_net_io.bytes_sent) / 1024.0 / dt), 1)
+            self._last_net_io = cur_io
+            self._last_net_ts = now_m
+        except Exception:
+            pass
+
+        uptime_sec = int(max(0.0, time.time() - psutil.boot_time()))
+
         legion_state = self.legion.get_state(force_refresh=force_state_refresh)
         vol_pct, vol_muted = self.system.get_audio_state()
         shutdown_rem = self.system.get_shutdown_remaining_sec()
@@ -573,6 +620,11 @@ class TelemetryCollector:
             },
             "gpu": gpu,
             "ram": ram,
+            "disk": disk,
+            "network": {
+                "rx_kbps": net_rx_kbps,
+                "tx_kbps": net_tx_kbps,
+            },
             "battery": battery,
             "display": display,
             "power": {
@@ -589,5 +641,6 @@ class TelemetryCollector:
             },
             "system": {
                 "shutdown_remaining_sec": shutdown_rem,
+                "uptime_sec": uptime_sec,
             },
         }

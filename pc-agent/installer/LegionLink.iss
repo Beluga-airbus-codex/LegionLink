@@ -1,9 +1,9 @@
 ; LegionLink Windows Setup Script (Inno Setup 6)
 
 #define MyAppName "LegionLink"
-#define MyAppVersion "1.3.0"
-#define MyAppPublisher "Aslan1000"
-#define MyAppURL "https://github.com/Aslan1000/LegionLink"
+#define MyAppVersion "2.0.0"
+#define MyAppPublisher "Beluga-airbus-codex"
+#define MyAppURL "https://github.com/Beluga-airbus-codex/LegionLink"
 #define MyAppExeName "LegionLink.exe"
 
 [Setup]

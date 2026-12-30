@@ -9,6 +9,7 @@ env/
 pc-agent/build/
 pc-agent/dist/
 pc-agent/*.spec
+!pc-agent/LegionLink.spec
 pc-agent/config.json
 
 # Node / Expo / React Native

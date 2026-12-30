@@ -202,3 +202,115 @@ class SystemController:
             self._shutdown_target_ts = None
             return None
         return rem
+
+    def reboot_pc(self) -> tuple[bool, str]:
+        if sys.platform != "win32":
+            return False, "Перезагрузка доступна только на Windows"
+        try:
+            proc = subprocess.run(
+                ["shutdown", "/r", "/t", "3"],
+                capture_output=True,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            if proc.returncode == 0:
+                return True, "ПК перезагрузится через 3 секунды"
+            return False, "Не удалось запустить перезагрузку"
+        except Exception as exc:
+            return False, f"Ошибка перезагрузки: {exc}"
+
+    def turn_off_monitor(self) -> tuple[bool, str]:
+        if sys.platform != "win32":
+            return False, "Доступно только на Windows"
+        try:
+            # HWND_BROADCAST = 0xFFFF, WM_SYSCOMMAND = 0x0112, SC_MONITORPOWER = 0xF170, 2 = Power Off
+            ctypes.windll.user32.SendMessageW(0xFFFF, 0x0112, 0xF170, 2)
+            return True, "Экран ноутбука выключен"
+        except Exception as exc:
+            return False, f"Ошибка выключения экрана: {exc}"
+
+    def get_brightness(self) -> Optional[int]:
+        if sys.platform != "win32":
+            return None
+        try:
+            import pythoncom
+            import wmi
+
+            pythoncom.CoInitialize()
+            try:
+                conn = wmi.WMI(namespace="wmi")
+                items = conn.WmiMonitorBrightness()
+                if items:
+                    val = int(items[0].CurrentBrightness)
+                    return max(0, min(100, val))
+            finally:
+                pythoncom.CoUninitialize()
+        except Exception:
+            pass
+        return None
+
+    def set_brightness(self, percent: int) -> tuple[bool, str, Optional[int]]:
+        clamped = max(0, min(100, int(percent)))
+        if sys.platform != "win32":
+            return False, "Яркость доступна только на Windows", None
+        try:
+            import pythoncom
+            import wmi
+
+            pythoncom.CoInitialize()
+            try:
+                conn = wmi.WMI(namespace="wmi")
+                methods = conn.WmiMonitorBrightnessMethods()
+                if methods:
+                    methods[0].WmiSetBrightness(clamped, 0)
+                    return True, f"Яркость экрана: {clamped}%", clamped
+                return False, "Управление яркостью не поддерживается этим монитором", None
+            finally:
+                pythoncom.CoUninitialize()
+        except Exception as exc:
+            return False, f"Ошибка регулировки яркости: {exc}", None
+
+    def get_supported_refresh_rates(self) -> list[int]:
+        if sys.platform != "win32":
+            return []
+        try:
+            from telemetry import _DEVMODEW, ENUM_CURRENT_SETTINGS
+
+            cur = _DEVMODEW()
+            cur.dmSize = ctypes.sizeof(_DEVMODEW)
+            if not ctypes.windll.user32.EnumDisplaySettingsW(None, ENUM_CURRENT_SETTINGS, ctypes.byref(cur)):
+                return []
+            cur_w, cur_h = int(cur.dmPelsWidth), int(cur.dmPelsHeight)
+            rates: set[int] = {int(cur.dmDisplayFrequency)}
+            idx = 0
+            while idx < 512:
+                dm = _DEVMODEW()
+                dm.dmSize = ctypes.sizeof(_DEVMODEW)
+                if not ctypes.windll.user32.EnumDisplaySettingsW(None, idx, ctypes.byref(dm)):
+                    break
+                if int(dm.dmPelsWidth) == cur_w and int(dm.dmPelsHeight) == cur_h:
+                    hz = int(dm.dmDisplayFrequency)
+                    if 30 <= hz <= 500:
+                        rates.add(hz)
+                idx += 1
+            return sorted(rates)
+        except Exception:
+            return []
+
+    def set_refresh_rate(self, target_hz: int) -> tuple[bool, str, Optional[int]]:
+        if sys.platform != "win32":
+            return False, "Смена герцовки доступна только на Windows", None
+        try:
+            from telemetry import _DEVMODEW, ENUM_CURRENT_SETTINGS
+
+            dm = _DEVMODEW()
+            dm.dmSize = ctypes.sizeof(_DEVMODEW)
+            if not ctypes.windll.user32.EnumDisplaySettingsW(None, ENUM_CURRENT_SETTINGS, ctypes.byref(dm)):
+                return False, "Не удалось прочитать настройки дисплея", None
+            dm.dmDisplayFrequency = int(target_hz)
+            dm.dmFields = 0x00400000  # DM_DISPLAYFREQUENCY
+            res = ctypes.windll.user32.ChangeDisplaySettingsW(ctypes.byref(dm), 0)
+            if res == 0:  # DISP_CHANGE_SUCCESSFUL
+                return True, f"Частота экрана: {target_hz} Гц", int(target_hz)
+            return False, f"Режим {target_hz} Гц не поддерживается (код {res})", None
+        except Exception as exc:
+            return False, f"Ошибка смены частоты: {exc}", None

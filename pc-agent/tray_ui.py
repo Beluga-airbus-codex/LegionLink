@@ -256,11 +256,11 @@ class DashboardWindowController:
 
             root = tk.Tk()
             self._root = root
-            root.title(f"{APP_NAME} — Центр управления ПК")
+            root.title(f"{APP_NAME} 2.0")
             root.configure(bg=BG)
-            root.minsize(840, 620)
+            root.minsize(780, 540)
 
-            win_w, win_h = 880, 660
+            win_w, win_h = 820, 580
             screen_w = root.winfo_screenwidth()
             screen_h = root.winfo_screenheight()
             x = max(0, (screen_w - win_w) // 2)
@@ -282,8 +282,8 @@ class DashboardWindowController:
             root.after(300, lambda: root.attributes("-topmost", False))
 
             # --- TOP HEADER BAR ---
-            header = tk.Frame(root, bg=CARD, height=58, highlightthickness=1, highlightbackground=BORDER)
-            header.pack(fill="x", padx=14, pady=(12, 10))
+            header = tk.Frame(root, bg=CARD, height=48, highlightthickness=1, highlightbackground=BORDER)
+            header.pack(fill="x", padx=10, pady=(10, 8))
             header.pack_propagate(False)
 
             brand_box = tk.Frame(header, bg=CARD)
@@ -430,14 +430,14 @@ class DashboardWindowController:
 
             # --- MAIN TWO-COLUMN BODY ---
             body = tk.Frame(root, bg=BG)
-            body.pack(fill="both", expand=True, padx=14, pady=(0, 14))
-            body.columnconfigure(0, weight=0, minsize=315)
+            body.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+            body.columnconfigure(0, weight=0, minsize=285)
             body.columnconfigure(1, weight=1)
             body.rowconfigure(0, weight=1)
 
             # ================= LEFT COLUMN: QR & CONNECTION =================
             left_col = tk.Frame(body, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
-            left_col.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+            left_col.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
 
             tk.Label(
                 left_col,
@@ -529,7 +529,7 @@ class DashboardWindowController:
                 if force or qr_str != last_qr_text[0]:
                     last_qr_text[0] = qr_str
                     pil_img = generate_qr_pil_image(qr_str, box_size=6).resize(
-                        (212, 212), Image.Resampling.NEAREST
+                        (184, 184), Image.Resampling.NEAREST
                     )
                     tk_img = ImageTk.PhotoImage(pil_img)
                     photo_holder["img"] = tk_img
@@ -853,14 +853,16 @@ class DashboardWindowController:
                     disp = d.get("display", {})
                     pwr = d.get("power", {})
 
+                    disk = d.get("disk", {})
                     cpu_t = f"{cpu['temperature_c']:.0f}°C" if cpu.get("temperature_c") is not None else "—"
                     gpu_t = f"{gpu['temperature_c']:.0f}°C" if gpu.get("temperature_c") is not None else "—"
                     hz = f"{disp['refresh_rate_hz']}Гц" if disp.get("refresh_rate_hz") else "—"
+                    c_pct = f"C:{disk.get('percent', 0):.0f}%" if disk else ""
                     tel_line_var.set(
-                        f"CPU {cpu.get('usage_percent', 0):.0f}% ({cpu_t})  |  "
-                        f"GPU {gpu.get('usage_percent', 0):.0f}% ({gpu_t})  |  "
-                        f"ОЗУ {ram.get('used_gb', 0):.1f}/{ram.get('total_gb', 0):.0f} ГБ  |  "
-                        f"АКБ {batt.get('percent', 0)}%  |  {hz}"
+                        f"CPU {cpu.get('usage_percent', 0):.0f}% ({cpu_t}) | "
+                        f"GPU {gpu.get('usage_percent', 0):.0f}% ({gpu_t}) | "
+                        f"ОЗУ {ram.get('used_gb', 0):.1f}/{ram.get('total_gb', 0):.0f}ГБ | "
+                        f"{c_pct} | АКБ {batt.get('percent', 0)}% | {hz}"
                     )
                     src = "LLT CLI" if pwr.get("llt_available") else "Windows powercfg"
                     mode = str(pwr.get("power_mode", "balanced")).upper()

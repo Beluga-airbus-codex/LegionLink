@@ -45,6 +45,18 @@ export interface RamTelemetry {
   percent: number;
 }
 
+export interface DiskTelemetry {
+  used_gb: number;
+  total_gb: number;
+  free_gb: number;
+  percent: number;
+}
+
+export interface NetworkTelemetry {
+  rx_kbps: number;
+  tx_kbps: number;
+}
+
 export interface BatteryTelemetry {
   present: boolean;
   percent: number;
@@ -60,6 +72,8 @@ export interface DisplayTelemetry {
   refresh_rate_hz: number | null;
   width: number | null;
   height: number | null;
+  brightness?: number | null;
+  available_hz?: number[];
 }
 
 export interface PowerTelemetry {
@@ -79,12 +93,15 @@ export interface AudioTelemetry {
 export interface SystemTelemetry {
   shutdown_remaining_sec: number | null;
   remote_url?: string | null;
+  uptime_sec?: number | null;
 }
 
 export interface TelemetrySnapshot {
   cpu: CpuTelemetry;
   gpu: GpuTelemetry;
   ram: RamTelemetry;
+  disk?: DiskTelemetry;
+  network?: NetworkTelemetry;
   battery: BatteryTelemetry;
   display: DisplayTelemetry;
   power: PowerTelemetry;
@@ -112,6 +129,19 @@ export interface InstalledApp {
   path: string;
   args?: string[];
   image?: string | null;
+}
+
+export interface ProcessItem {
+  pid: number;
+  name: string;
+  cpu: number;
+  ram_mb: number;
+}
+
+export interface CommandAck {
+  ok: boolean;
+  message: string;
+  data?: Record<string, any>;
 }
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';

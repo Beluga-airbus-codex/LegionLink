@@ -23,6 +23,7 @@ from config import ConfigManager, get_local_ip
 from legion_control import LegionController
 from macros import MacroManager
 from remote_desktop import RemoteDesktopController
+from shell_tools import ShellTools
 from system_control import SystemController
 from telemetry import TelemetryCollector
 from tunnel import CloudTunnelManager
@@ -126,7 +127,7 @@ class CommandRateLimiter:
         self._all_cmds.append(now)
 
         # Heavy actions (launching apps / writing disk / shutdown): max 4 per 5 seconds
-        if action in ("run_macro", "save_macro", "delete_macro", "system_shutdown", "system_sleep"):
+        if action in ("run_macro", "save_macro", "delete_macro", "system_shutdown", "system_sleep", "system_reboot", "kill_process"):
             while self._heavy_cmds and (now - self._heavy_cmds[0]) > 5.0:
                 self._heavy_cmds.popleft()
             if len(self._heavy_cmds) >= 4:
@@ -161,6 +162,7 @@ class LegionLinkServer:
         self.telemetry = telemetry
         self.tunnel = tunnel
         self.remote_desktop = RemoteDesktopController()
+        self.shell_tools = ShellTools()
         self.rate_limiter = AuthRateLimiter()
         self.on_show_window: Optional[Callable[[], None]] = None
 
@@ -174,7 +176,7 @@ class LegionLinkServer:
         self._stop_event = asyncio.Event()
         self.add_event("Сервер LegionLink инициализирован")
 
-        self.app = FastAPI(title="LegionLink PC Agent", version="1.3.0", docs_url=None, redoc_url=None)
+        self.app = FastAPI(title="LegionLink PC Agent", version="2.0.0", docs_url=None, redoc_url=None)
         self.app.add_middleware(
             CORSMiddleware,
             allow_origins=["*"],
@@ -287,7 +289,7 @@ class LegionLinkServer:
                 "service": "LegionLink",
                 "status": "ok",
                 "host": self.config_manager.config.device_name or socket.gethostname(),
-                "version": "1.3.0",
+                "version": "2.0.0",
             }
             # Only disclose internal LAN IP to local Wi-Fi clients, not external Internet scanners
             if not via_tunnel:
@@ -379,7 +381,7 @@ class LegionLinkServer:
                 # Send initial hello + macros + remote_url + immediate telemetry snapshot
                 await websocket.send_json({
                     "type": "hello",
-                    "version": "1.3.0",
+                    "version": "2.0.0",
                     "host": self.config_manager.config.device_name or socket.gethostname(),
                     "remote_url": self.tunnel.get_public_url() if self.tunnel else None,
                     "macros": self.macros.list_public_macros(),
@@ -703,7 +705,7 @@ class LegionLinkServer:
                 return
 
         ok, text, extra = await asyncio.to_thread(self._dispatch_command, action, params)
-        if action not in ("refresh_telemetry", "get_macros", "list_installed_apps"):
+        if action not in ("refresh_telemetry", "get_macros", "list_installed_apps", "list_processes", "shell_cwd"):
             self.add_event(f"Команда: {text}")
             with self._state_lock:
                 meta = self._client_meta.get(id(websocket))
@@ -728,6 +730,8 @@ class LegionLinkServer:
             "volume_up",
             "volume_down",
             "volume_mute",
+            "brightness_set",
+            "set_refresh_rate",
             "system_shutdown",
             "system_shutdown_cancel",
             "refresh_telemetry",
@@ -799,6 +803,66 @@ class LegionLinkServer:
 
         if action == "system_shutdown_cancel":
             ok, msg = self.system.cancel_shutdown()
+            return ok, msg, None
+
+        if action == "system_reboot":
+            ok, msg = self.system.reboot_pc()
+            return ok, msg, None
+
+        if action == "monitor_off":
+            ok, msg = self.system.turn_off_monitor()
+            return ok, msg, None
+
+        # --- Display (Brightness & Refresh Rate) ---
+        if action == "brightness_set":
+            level = _safe_int(params.get("level"), 70, 0, 100)
+            ok, msg, new_lvl = self.system.set_brightness(level)
+            return ok, msg, {"brightness": new_lvl}
+
+        if action == "set_refresh_rate":
+            hz = _safe_int(params.get("hz"), 60, 30, 500)
+            ok, msg, new_hz = self.system.set_refresh_rate(hz)
+            return ok, msg, {"hz": new_hz}
+
+        # --- Remote Shell (PowerShell / CMD) ---
+        if action == "shell_cwd":
+            return True, "Текущая директория", {"cwd": self.shell_tools.get_cwd()}
+
+        if action == "shell_exec":
+            cmd_text = str(params.get("command", "")).strip()
+            shell_type = str(params.get("shell", "powershell"))
+            timeout_sec = _safe_int(params.get("timeout"), 20, 2, 60)
+            result = self.shell_tools.execute_command(cmd_text, shell=shell_type, timeout_sec=timeout_sec)
+            short_cmd = cmd_text[:36] + ("…" if len(cmd_text) > 36 else "")
+            status_txt = f"Shell ({shell_type}): {short_cmd}"
+            return bool(result["ok"]), status_txt, result
+
+        # --- Process Manager ---
+        if action == "list_processes":
+            sort_by = str(params.get("sort_by", "cpu"))
+            query = str(params.get("query", ""))
+            limit = _safe_int(params.get("limit"), 30, 5, 60)
+            procs = self.shell_tools.list_processes(sort_by=sort_by, query=query, limit=limit)
+            return True, f"Процессов: {len(procs)}", {"processes": procs}
+
+        if action == "kill_process":
+            pid = _safe_int(params.get("pid"), 0, 1, 9999999)
+            ok, msg = self.shell_tools.kill_process(pid)
+            return ok, msg, {"pid": pid}
+
+        # --- Clipboard & URL ---
+        if action == "clipboard_get":
+            ok, msg, text = self.shell_tools.get_clipboard()
+            return ok, msg, {"text": text}
+
+        if action == "clipboard_set":
+            text = str(params.get("text", ""))
+            ok, msg = self.shell_tools.set_clipboard(text)
+            return ok, msg, None
+
+        if action == "open_url":
+            url = str(params.get("url", ""))
+            ok, msg = self.shell_tools.open_url(url)
             return ok, msg, None
 
         # --- Macros ---
