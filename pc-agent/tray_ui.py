@@ -258,14 +258,6 @@ class DashboardWindowController:
             self._root = root
             root.title(f"{APP_NAME} 2.0")
             root.configure(bg=BG)
-            root.minsize(780, 540)
-
-            win_w, win_h = 820, 580
-            screen_w = root.winfo_screenwidth()
-            screen_h = root.winfo_screenheight()
-            x = max(0, (screen_w - win_w) // 2)
-            y = max(0, (screen_h - win_h) // 2)
-            root.geometry(f"{win_w}x{win_h}+{x}+{y}")
 
             # Window icon (title bar + taskbar)
             try:
@@ -282,24 +274,23 @@ class DashboardWindowController:
             root.after(300, lambda: root.attributes("-topmost", False))
 
             # --- TOP HEADER BAR ---
-            header = tk.Frame(root, bg=CARD, height=48, highlightthickness=1, highlightbackground=BORDER)
+            header = tk.Frame(root, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
             header.pack(fill="x", padx=10, pady=(10, 8))
-            header.pack_propagate(False)
 
             brand_box = tk.Frame(header, bg=CARD)
-            brand_box.pack(side="left", padx=16)
-            tk.Label(brand_box, text="LegionLink", font=("Segoe UI", 14, "bold"), fg=TEXT, bg=CARD).pack(side="left")
+            brand_box.pack(side="left", padx=12, pady=8)
+            tk.Label(brand_box, text="LegionLink", font=("Segoe UI", 12, "bold"), fg=TEXT, bg=CARD).pack(side="left")
             tk.Label(
                 brand_box,
                 text="  ● Активен",
                 font=("Segoe UI", 9),
                 fg=GREEN,
                 bg=CARD,
-            ).pack(side="left", padx=(8, 0))
+            ).pack(side="left", padx=(6, 0))
 
             # Quick header toggle buttons
             hdr_btns = tk.Frame(header, bg=CARD)
-            hdr_btns.pack(side="right", padx=12)
+            hdr_btns.pack(side="right", padx=10, pady=6)
 
             admin_active = is_running_as_admin()
 
@@ -323,17 +314,17 @@ class DashboardWindowController:
             else:
                 tk.Button(
                     hdr_btns,
-                    text="Запуск от Админа",
+                    text="От Админа",
                     command=_elevate_now,
-                    font=("Segoe UI", 9),
+                    font=("Segoe UI", 8),
                     bg="#241517",
                     fg=RED,
                     activebackground="#321B1E",
                     relief="flat",
                     cursor="hand2",
-                    padx=10,
-                    pady=5,
-                ).pack(side="left", padx=4)
+                    padx=8,
+                    pady=4,
+                ).pack(side="left", padx=3)
 
             inet_btn_var = tk.StringVar()
             auto_btn_var = tk.StringVar()
@@ -388,50 +379,50 @@ class DashboardWindowController:
                 hdr_btns,
                 textvariable=inet_btn_var,
                 command=_toggle_inet,
-                font=("Segoe UI", 9, "bold"),
+                font=("Segoe UI", 8),
                 bg=ELEV,
                 fg=GREEN,
                 activebackground=BORDER,
                 relief="flat",
                 cursor="hand2",
-                padx=10,
-                pady=5,
+                padx=8,
+                pady=4,
             )
-            inet_btn.pack(side="left", padx=4)
+            inet_btn.pack(side="left", padx=3)
 
             auto_btn = tk.Button(
                 hdr_btns,
                 textvariable=auto_btn_var,
                 command=_toggle_auto,
-                font=("Segoe UI", 9, "bold"),
+                font=("Segoe UI", 8),
                 bg=ELEV,
                 fg=CYAN,
                 activebackground=BORDER,
                 relief="flat",
                 cursor="hand2",
-                padx=10,
-                pady=5,
+                padx=8,
+                pady=4,
             )
-            auto_btn.pack(side="left", padx=4)
+            auto_btn.pack(side="left", padx=3)
 
             tk.Button(
                 hdr_btns,
-                text="macros.json",
+                text="Макросы",
                 command=_open_macros,
-                font=("Segoe UI", 9, "bold"),
+                font=("Segoe UI", 8),
                 bg=ELEV,
                 fg=TEXT,
                 activebackground=BORDER,
                 relief="flat",
                 cursor="hand2",
-                padx=10,
-                pady=5,
-            ).pack(side="left", padx=4)
+                padx=8,
+                pady=4,
+            ).pack(side="left", padx=3)
 
             # --- MAIN TWO-COLUMN BODY ---
             body = tk.Frame(root, bg=BG)
             body.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-            body.columnconfigure(0, weight=0, minsize=285)
+            body.columnconfigure(0, weight=0)
             body.columnconfigure(1, weight=1)
             body.rowconfigure(0, weight=1)
 
@@ -491,8 +482,8 @@ class DashboardWindowController:
             tk.Label(info_box, text="PIN-ТОКЕН БЕЗОПАСНОСТИ", font=("Segoe UI", 8, "bold"), fg=DIM, bg=BG).pack(
                 anchor="w", padx=12
             )
-            tk.Label(info_box, textvariable=pin_var, font=("Consolas", 18, "bold"), fg=TEXT, bg=BG).pack(
-                anchor="w", padx=12, pady=(0, 8)
+            tk.Label(info_box, textvariable=pin_var, font=("Consolas", 15, "bold"), fg=TEXT, bg=BG).pack(
+                anchor="w", padx=12, pady=(0, 6)
             )
 
             qr_btn_row = tk.Frame(left_col, bg=CARD)
@@ -529,7 +520,7 @@ class DashboardWindowController:
                 if force or qr_str != last_qr_text[0]:
                     last_qr_text[0] = qr_str
                     pil_img = generate_qr_pil_image(qr_str, box_size=6).resize(
-                        (184, 184), Image.Resampling.NEAREST
+                        (164, 164), Image.Resampling.NEAREST
                     )
                     tk_img = ImageTk.PhotoImage(pil_img)
                     photo_holder["img"] = tk_img
@@ -610,13 +601,14 @@ class DashboardWindowController:
             clients_lbl = tk.Label(
                 clients_body,
                 textvariable=clients_text_var,
-                font=("Consolas", 9),
+                font=("Consolas", 8),
                 fg=MUTED,
                 bg=BG,
                 justify="left",
                 anchor="w",
+                wraplength=440,
                 padx=10,
-                pady=8,
+                pady=6,
             )
             clients_lbl.pack(fill="x")
 
@@ -626,7 +618,7 @@ class DashboardWindowController:
 
             shdr = tk.Frame(speed_card, bg=CARD)
             shdr.pack(fill="x", padx=14, pady=(10, 8))
-            tk.Label(shdr, text="Тест канала (Интернет / Экран)", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
+            tk.Label(shdr, text="Тест канала", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
                 side="left"
             )
 
@@ -697,7 +689,7 @@ class DashboardWindowController:
                 box = tk.Frame(metrics_row, bg=BG, highlightthickness=1, highlightbackground=BORDER)
                 box.pack(side="left", expand=True, fill="x", padx=(0 if idx == 0 else 6, 0))
                 tk.Label(box, text=title, font=("Segoe UI", 7, "bold"), fg=DIM, bg=BG).pack(pady=(6, 0))
-                tk.Label(box, textvariable=var, font=("Consolas", 13, "bold"), fg=color, bg=BG).pack(pady=(2, 6))
+                tk.Label(box, textvariable=var, font=("Consolas", 11, "bold"), fg=color, bg=BG).pack(pady=(2, 5))
 
             tk.Label(
                 speed_card,
@@ -706,7 +698,9 @@ class DashboardWindowController:
                 fg=MUTED,
                 bg=CARD,
                 anchor="w",
-            ).pack(fill="x", padx=14, pady=(0, 10))
+                justify="left",
+                wraplength=450,
+            ).pack(fill="x", padx=14, pady=(0, 8))
 
             # --- CARD 3: LIVE PC TELEMETRY & QUICK LEGION MODES ---
             tel_card = tk.Frame(right_col, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
@@ -714,7 +708,7 @@ class DashboardWindowController:
 
             thdr = tk.Frame(tel_card, bg=CARD)
             thdr.pack(fill="x", padx=14, pady=(10, 6))
-            tk.Label(thdr, text="Состояние ПК и режим Legion", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
+            tk.Label(thdr, text="Состояние ПК", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=CARD).pack(
                 side="left"
             )
             llt_badge_var = tk.StringVar(value="")
@@ -726,12 +720,14 @@ class DashboardWindowController:
             tk.Label(
                 tel_card,
                 textvariable=tel_line_var,
-                font=("Consolas", 9, "bold"),
+                font=("Consolas", 8),
                 fg=TEXT,
                 bg=BG,
                 anchor="w",
+                justify="left",
+                wraplength=450,
                 padx=10,
-                pady=7,
+                pady=6,
             ).pack(fill="x", padx=14, pady=(0, 8))
 
             mode_row = tk.Frame(tel_card, bg=CARD)
@@ -749,9 +745,9 @@ class DashboardWindowController:
                 threading.Thread(target=_run, daemon=True).start()
 
             for label_txt, mkey, fg_c in [
-                ("Quiet · Тихий", "quiet", CYAN),
-                ("Balanced · Баланс", "balanced", TEXT),
-                ("Performance · Турбо", "performance", RED),
+                ("Quiet", "quiet", CYAN),
+                ("Balanced", "balanced", TEXT),
+                ("Performance", "performance", RED),
             ]:
                 tk.Button(
                     mode_row,
@@ -775,17 +771,30 @@ class DashboardWindowController:
             )
             log_box = tk.Text(
                 log_card,
-                height=6,
+                height=5,
                 bg=BG,
                 fg=MUTED,
                 font=("Consolas", 8),
                 relief="flat",
                 borderwidth=0,
                 padx=10,
-                pady=6,
+                pady=5,
                 state="disabled",
             )
             log_box.pack(fill="both", expand=True, padx=14, pady=(0, 10))
+
+            # Auto-fit window to exact DPI-scaled content size (prevents clipping at 125%-200% scaling)
+            root.update_idletasks()
+            req_w = max(root.winfo_reqwidth() + 24, 860)
+            req_h = max(root.winfo_reqheight() + 18, 620)
+            screen_w = root.winfo_screenwidth()
+            screen_h = root.winfo_screenheight()
+            win_w = min(req_w, int(screen_w * 0.92))
+            win_h = min(req_h, int(screen_h * 0.90))
+            x = max(0, (screen_w - win_w) // 2)
+            y = max(0, (screen_h - win_h) // 2)
+            root.minsize(min(req_w, int(screen_w * 0.85)), min(req_h, int(screen_h * 0.85)))
+            root.geometry(f"{win_w}x{win_h}+{x}+{y}")
 
             # --- PERIODIC LIVE REFRESH ---
             last_log_snapshot: list[str] = []
@@ -861,8 +870,8 @@ class DashboardWindowController:
                     tel_line_var.set(
                         f"CPU {cpu.get('usage_percent', 0):.0f}% ({cpu_t}) | "
                         f"GPU {gpu.get('usage_percent', 0):.0f}% ({gpu_t}) | "
-                        f"ОЗУ {ram.get('used_gb', 0):.1f}/{ram.get('total_gb', 0):.0f}ГБ | "
-                        f"{c_pct} | АКБ {batt.get('percent', 0)}% | {hz}"
+                        f"ОЗУ {ram.get('used_gb', 0):.1f}/{ram.get('total_gb', 0):.0f}ГБ\n"
+                        f"Диск {c_pct} | АКБ {batt.get('percent', 0)}% | Экран {hz}"
                     )
                     src = "LLT CLI" if pwr.get("llt_available") else "Windows powercfg"
                     mode = str(pwr.get("power_mode", "balanced")).upper()
