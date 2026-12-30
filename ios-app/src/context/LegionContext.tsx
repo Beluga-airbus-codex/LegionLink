@@ -11,6 +11,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 
 import {
+  IslandPayload,
+  isSystemIslandSupported,
+  startSystemIsland,
+  stopSystemIsland,
+  updateSystemIsland,
+} from '../services/dynamicIsland';
+import {
   CommandAck,
   ConnectionStatus,
   InstalledApp,
@@ -121,6 +128,9 @@ interface LegionContextValue {
   installedApps: InstalledApp[];
   loadingApps: boolean;
   toast: ToastMessage | null;
+  liveIslandSupported: boolean;
+  liveIslandActive: boolean;
+  toggleLiveIsland: () => Promise<void>;
   connect: (profile: PCProfile) => Promise<void>;
   disconnect: () => void;
   removeProfile: (id: string) => Promise<void>;
@@ -153,6 +163,9 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [installedApps, setInstalledApps] = useState<InstalledApp[]>([]);
   const [loadingApps, setLoadingApps] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [liveIslandSupported, setLiveIslandSupported] = useState<boolean>(false);
+  const [liveIslandActive, setLiveIslandActive] = useState<boolean>(false);
+  const liveIslandWantedRef = useRef<boolean>(true);
 
   const wsRef = useRef<WebSocket | null>(null);
   const activeProfileRef = useRef<PCProfile | null>(null);
@@ -615,6 +628,70 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     []
   );
 
+  // Check native iOS Dynamic Island Live Activity support on mount
+  useEffect(() => {
+    isSystemIslandSupported().then((ok) => {
+      setLiveIslandSupported(ok);
+    });
+  }, []);
+
+  const buildIslandPayload = useCallback((): IslandPayload => {
+    return {
+      hostName: hostName || 'Legion PC',
+      mode: String(telemetry?.power.power_mode || 'balanced'),
+      cpuTemp: Math.round(telemetry?.cpu.temperature_c ?? 0),
+      cpuLoad: Math.round(telemetry?.cpu.usage_percent ?? 0),
+      gpuTemp: Math.round(telemetry?.gpu.temperature_c ?? 0),
+      gpuLoad: Math.round(telemetry?.gpu.usage_percent ?? 0),
+      ramPercent: Math.round(telemetry?.ram.percent ?? 0),
+      batteryPercent: Math.round(telemetry?.battery.percent ?? 100),
+      pingMs: Math.round(latencyMs ?? 0),
+      transport: activeTransport === 'internet' ? 'WEB' : 'LAN',
+      connected: status === 'connected',
+    };
+  }, [hostName, telemetry, latencyMs, activeTransport, status]);
+
+  const toggleLiveIsland = useCallback(async () => {
+    if (liveIslandActive) {
+      liveIslandWantedRef.current = false;
+      setLiveIslandActive(false);
+      await stopSystemIsland();
+      showToast('Островок (Live Activity) отключён', true);
+      return;
+    }
+    const supported = await isSystemIslandSupported();
+    setLiveIslandSupported(supported);
+    if (!supported) {
+      showToast('Включите Live Activities в настройках iOS для LegionLink', false);
+      return;
+    }
+    liveIslandWantedRef.current = true;
+    const started = await startSystemIsland(buildIslandPayload());
+    setLiveIslandActive(started);
+    showToast(
+      started ? 'Телеметрия выведена в Dynamic Island' : 'Не удалось запустить Live Activity',
+      started
+    );
+  }, [liveIslandActive, buildIslandPayload, showToast]);
+
+  // Auto-sync live telemetry into native iOS Dynamic Island while connected
+  useEffect(() => {
+    if (!liveIslandSupported) return;
+    if (status === 'connected' && telemetry && liveIslandWantedRef.current) {
+      const payload = buildIslandPayload();
+      if (!liveIslandActive) {
+        startSystemIsland(payload).then((started) => {
+          if (started) setLiveIslandActive(true);
+        });
+      } else {
+        updateSystemIsland(payload);
+      }
+    } else if (status === 'disconnected' && liveIslandActive) {
+      setLiveIslandActive(false);
+      stopSystemIsland();
+    }
+  }, [status, telemetry, latencyMs, liveIslandSupported, liveIslandActive, buildIslandPayload]);
+
   // Load saved PC list (with seamless migration from legacy single-profile storage)
   useEffect(() => {
     let mounted = true;
@@ -682,6 +759,9 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       installedApps,
       loadingApps,
       toast,
+      liveIslandSupported,
+      liveIslandActive,
+      toggleLiveIsland,
       connect,
       disconnect,
       removeProfile,
@@ -708,6 +788,9 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       installedApps,
       loadingApps,
       toast,
+      liveIslandSupported,
+      liveIslandActive,
+      toggleLiveIsland,
       connect,
       disconnect,
       removeProfile,

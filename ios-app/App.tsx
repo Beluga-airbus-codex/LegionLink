@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
-import { ToastBanner } from './src/components/ToastBanner';
-import { LegionProvider, useLegion } from './src/context/LegionContext';
+import { DynamicIslandHUD, ISLAND_HUD_HEIGHT } from './src/components/DynamicIslandHUD';
+import { LegionProvider } from './src/context/LegionContext';
 import { ConnectScreen } from './src/screens/ConnectScreen';
 import { ControlScreen } from './src/screens/ControlScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -14,6 +14,7 @@ import { MacroDeckScreen } from './src/screens/MacroDeckScreen';
 import { RemoteDesktopScreen } from './src/screens/RemoteDesktopScreen';
 import { ToolsScreen } from './src/screens/ToolsScreen';
 import { COLORS } from './src/theme';
+import { getIslandLayoutMetrics } from './src/utils/device';
 
 type TabKey = 'dashboard' | 'control' | 'tools' | 'remote' | 'macros' | 'connect';
 
@@ -33,8 +34,8 @@ const TABS: Array<{
 
 const MainShell: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const { toast } = useLegion();
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
+  const metrics = getIslandLayoutMetrics(insets.top);
 
   const handleSelectTab = (key: TabKey) => {
     if (key !== activeTab) {
@@ -43,11 +44,18 @@ const MainShell: React.FC = () => {
     }
   };
 
+  const topPad = (metrics.hasDynamicIsland ? insets.top + 2 : Math.max(8, insets.top + 4)) + ISLAND_HUD_HEIGHT;
+  const isFloatingDock = Platform.OS === 'ios' && (metrics.hasDynamicIsland || metrics.isIPhoneAir);
+
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
+    <View style={styles.root}>
       <StatusBar style="light" backgroundColor={COLORS.bg} />
 
-      <View style={styles.screenArea}>
+      {/* Interactive Dynamic Island HUD (collapsed capsule + expandable control center + toasts) */}
+      <DynamicIslandHUD onOpenConnect={() => handleSelectTab('connect')} />
+
+      {/* Active Screen Area */}
+      <View style={[styles.screenArea, { paddingTop: topPad }]}>
         {activeTab === 'dashboard' && (
           <DashboardScreen
             onOpenConnect={() => handleSelectTab('connect')}
@@ -71,38 +79,66 @@ const MainShell: React.FC = () => {
         )}
       </View>
 
-      <ToastBanner toast={toast} />
-
-      <View
-        style={[
-          styles.tabBar,
-          { paddingBottom: Math.max(insets.bottom, 8) },
-        ]}
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => handleSelectTab(tab.key)}
-              style={styles.tabItem}
-            >
-              <Ionicons
-                name={isActive ? tab.activeIcon : tab.icon}
-                size={19}
-                color={isActive ? COLORS.textPrimary : COLORS.textMuted}
-              />
-              <Text
-                style={[styles.tabLabel, isActive && styles.tabLabelActive]}
-                numberOfLines={1}
+      {/* Floating Capsule Dock on iPhone Air / Dynamic Island iPhones, crisp bar elsewhere */}
+      {isFloatingDock ? (
+        <View style={[styles.floatingDockWrap, { paddingBottom: Math.max(insets.bottom - 10, 12) }]}>
+          <View style={styles.floatingDock}>
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => handleSelectTab(tab.key)}
+                  style={[styles.dockItem, isActive && styles.dockItemActive]}
+                >
+                  <Ionicons
+                    name={isActive ? tab.activeIcon : tab.icon}
+                    size={18}
+                    color={isActive ? COLORS.bg : COLORS.textMuted}
+                  />
+                  <Text
+                    style={[styles.dockLabel, isActive && styles.dockLabelActive]}
+                    numberOfLines={1}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : (
+        <View
+          style={[
+            styles.tabBar,
+            { paddingBottom: Math.max(insets.bottom, 8) },
+          ]}
+        >
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => handleSelectTab(tab.key)}
+                style={styles.tabItem}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </SafeAreaView>
+                <Ionicons
+                  name={isActive ? tab.activeIcon : tab.icon}
+                  size={19}
+                  color={isActive ? COLORS.textPrimary : COLORS.textMuted}
+                />
+                <Text
+                  style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                  numberOfLines={1}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </View>
   );
 };
 
@@ -123,6 +159,40 @@ const styles = StyleSheet.create({
   },
   screenArea: {
     flex: 1,
+  },
+  floatingDockWrap: {
+    paddingHorizontal: 10,
+    paddingTop: 6,
+    backgroundColor: COLORS.bg,
+  },
+  floatingDock: {
+    flexDirection: 'row',
+    backgroundColor: '#121215',
+    borderWidth: 1,
+    borderColor: '#242429',
+    borderRadius: 22,
+    padding: 4,
+    gap: 2,
+  },
+  dockItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    paddingVertical: 6,
+    borderRadius: 17,
+  },
+  dockItemActive: {
+    backgroundColor: COLORS.textPrimary,
+  },
+  dockLabel: {
+    color: COLORS.textMuted,
+    fontSize: 9,
+    fontWeight: '500',
+  },
+  dockLabelActive: {
+    color: COLORS.bg,
+    fontWeight: '600',
   },
   tabBar: {
     flexDirection: 'row',
