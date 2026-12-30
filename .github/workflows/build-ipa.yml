@@ -8,10 +8,14 @@ on:
       - '.github/workflows/build-ipa.yml'
   workflow_dispatch:
 
+concurrency:
+  group: build-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-unsigned-ipa:
     name: Build LegionLink-unsigned.ipa (macOS)
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 35
 
     env:
@@ -27,6 +31,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: ios-app/package-lock.json
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods/repos
+          key: pods-${{ runner.os }}-${{ hashFiles('ios-app/package-lock.json', 'ios-app/app.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
 
       - name: Inspect Xcode & CocoaPods environment
         run: |
