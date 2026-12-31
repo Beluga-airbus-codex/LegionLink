@@ -144,7 +144,7 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="" \
             build
 
-      - name: Package .app into unsigned .ipa (SideStore / AltStore / TrollStore)
+      - name: Package ad-hoc signed .ipa (Full + KSign/Feather compatible single-bundle)
         working-directory: ios-app
         run: |
           APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
@@ -154,20 +154,52 @@ jobs:
           fi
           echo "Found app bundle: $APP_PATH"
 
+          ad_hoc_sign_bundle() {
+            local BUNDLE="$1"
+            find "$BUNDLE" -name "_CodeSignature" -type d -exec rm -rf {} +
+            if [ -d "$BUNDLE/Frameworks" ]; then
+              for fw in "$BUNDLE"/Frameworks/*.framework "$BUNDLE"/Frameworks/*.dylib; do
+                [ -e "$fw" ] && codesign --force --sign - "$fw"
+              done
+            fi
+            if [ -d "$BUNDLE/PlugIns" ]; then
+              for ext in "$BUNDLE"/PlugIns/*.appex; do
+                [ -e "$ext" ] && codesign --force --sign - "$ext"
+              done
+            fi
+            codesign --force --sign - "$BUNDLE"
+          }
+
+          # 1. Full IPA (with Dynamic Island Widget extension, ad-hoc signed so zsign/KSign/TrollStore can re-sign)
           rm -rf ipa_staging LegionLink-unsigned.ipa
           mkdir -p ipa_staging/Payload
           cp -R "$APP_PATH" ipa_staging/Payload/
-
-          # Strip any stale signature metadata so SideStore/AltStore/TrollStore sign cleanly
-          find ipa_staging/Payload -name "_CodeSignature" -type d -exec rm -rf {} +
-
+          APP_NAME=$(basename "$APP_PATH")
+          ad_hoc_sign_bundle "ipa_staging/Payload/$APP_NAME"
           (cd ipa_staging && zip -r -y ../LegionLink-unsigned.ipa Payload)
-          ls -lh LegionLink-unsigned.ipa
 
-      - name: Upload unsigned .ipa artifact
+          # 2. KSign / Feather / ESign clean single-bundle IPA (no PlugIns extensions -> signs with ANY cert!)
+          rm -rf ipa_ksign LegionLink-KSign.ipa
+          mkdir -p ipa_ksign/Payload
+          cp -R "$APP_PATH" ipa_ksign/Payload/
+          rm -rf "ipa_ksign/Payload/$APP_NAME/PlugIns" "ipa_ksign/Payload/$APP_NAME/Watch"
+          ad_hoc_sign_bundle "ipa_ksign/Payload/$APP_NAME"
+          (cd ipa_ksign && zip -r -y ../LegionLink-KSign.ipa Payload)
+
+          ls -lh LegionLink-unsigned.ipa LegionLink-KSign.ipa
+
+      - name: Upload Full iOS IPA artifact (with Dynamic Island)
         uses: actions/upload-artifact@v4
         with:
           name: LegionLink-unsigned-ipa
           path: ios-app/LegionLink-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload KSign/Feather Single-Bundle IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LegionLink-KSign-ipa
+          path: ios-app/LegionLink-KSign.ipa
           retention-days: 30
           if-no-files-found: error

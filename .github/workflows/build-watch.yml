@@ -82,7 +82,9 @@ jobs:
           rm -rf ipa_staging LegionLinkWatch-standalone-unsigned.ipa
           mkdir -p ipa_staging/Payload
           cp -R "$WATCH_APP" ipa_staging/Payload/
+          WATCH_NAME=$(basename "$WATCH_APP")
           find ipa_staging/Payload -name "_CodeSignature" -type d -exec rm -rf {} +
+          codesign --force --sign - "ipa_staging/Payload/$WATCH_NAME"
 
           (cd ipa_staging && zip -r -y ../LegionLinkWatch-standalone-unsigned.ipa Payload)
           ls -lh LegionLinkWatch-standalone-unsigned.ipa
@@ -177,8 +179,24 @@ jobs:
 
           mkdir -p "combined_staging/Payload/$IOS_APP_NAME/Watch"
           cp -R "$WATCH_APP" "combined_staging/Payload/$IOS_APP_NAME/Watch/"
+          WATCH_APP_NAME=$(basename "$WATCH_APP")
 
-          find combined_staging/Payload -name "_CodeSignature" -type d -exec rm -rf {} +
+          # Ad-hoc sign inside-out so zsign/KSign/Feather/TrollStore always find valid LC_CODE_SIGNATURE
+          BUNDLE="combined_staging/Payload/$IOS_APP_NAME"
+          find "$BUNDLE" -name "_CodeSignature" -type d -exec rm -rf {} +
+          if [ -d "$BUNDLE/Frameworks" ]; then
+            for fw in "$BUNDLE"/Frameworks/*.framework "$BUNDLE"/Frameworks/*.dylib; do
+              [ -e "$fw" ] && codesign --force --sign - "$fw"
+            done
+          fi
+          if [ -d "$BUNDLE/PlugIns" ]; then
+            for ext in "$BUNDLE"/PlugIns/*.appex; do
+              [ -e "$ext" ] && codesign --force --sign - "$ext"
+            done
+          fi
+          codesign --force --sign - "$BUNDLE/Watch/$WATCH_APP_NAME"
+          codesign --force --sign - "$BUNDLE"
+
           (cd combined_staging && zip -r -y ../LegionLink-iPhone+Watch-unsigned.ipa Payload)
           ls -lh LegionLink-iPhone+Watch-unsigned.ipa
 
