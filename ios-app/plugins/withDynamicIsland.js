@@ -398,11 +398,10 @@ struct LegionLinkLiveActivity: Widget {
 }
 
 @main
+@available(iOS 16.2, *)
 struct LegionLinkWidgetBundle: WidgetBundle {
   var body: some Widget {
-    if #available(iOS 16.2, *) {
-      LegionLinkLiveActivity()
-    }
+    LegionLinkLiveActivity()
   }
 }
 `;
@@ -559,9 +558,6 @@ module.exports = function withDynamicIsland(config) {
         WIDGET_TARGET_NAME,
         widgetBundleId
       );
-
-      // Ensure widget builds before main target embeds it
-      proj.addTargetDependency(mainTargetUuid, [widgetTarget.uuid]);
 
       // Create PBXGroup for Widget Extension files
       const widgetGroup = proj.addPbxGroup(

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build-unsigned-ipa:
     name: Build LegionLink-unsigned.ipa (macOS)
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 35
 
     env:
@@ -57,7 +57,7 @@ jobs:
 
       - name: Generate native iOS project (Expo Prebuild)
         working-directory: ios-app
-        run: npx expo prebuild --platform ios --clean --non-interactive
+        run: npx expo prebuild --platform ios --clean
 
       - name: Disable code signing for all Pod targets (Xcode 16 compatibility)
         working-directory: ios-app/ios
