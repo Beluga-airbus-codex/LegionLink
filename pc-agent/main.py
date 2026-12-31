@@ -20,6 +20,7 @@ import uvicorn
 from config import ConfigManager
 from legion_control import LegionController
 from macros import MacroManager
+from sensor_helpers import HelperAppManager
 from server import LegionLinkServer
 from system_control import SystemController
 from telemetry import TelemetryCollector
@@ -85,6 +86,15 @@ def main() -> None:
         if _wake_existing_instance(config_manager.config.port):
             return
 
+    helpers = HelperAppManager(config_manager.data_dir)
+    # Auto-launch Lenovo Legion Toolkit + installed sensor monitor (LHM/HWiNFO) in background
+    threading.Thread(
+        target=helpers.ensure_all,
+        kwargs={"auto_install_lhm": False},
+        name="LegionLink-Helpers",
+        daemon=True,
+    ).start()
+
     legion = LegionController(configured_llt_path=config_manager.config.llt_path)
     system = SystemController()
     macros = MacroManager(config_manager.macros_path)
@@ -92,6 +102,7 @@ def main() -> None:
         legion=legion,
         system=system,
         lhm_url=config_manager.config.lhm_url,
+        helpers=helpers,
     )
 
     ll_server_holder: dict[str, LegionLinkServer] = {}
@@ -117,6 +128,7 @@ def main() -> None:
         macros=macros,
         telemetry=telemetry,
         tunnel=tunnel,
+        helpers=helpers,
     )
     ll_server_holder["srv"] = ll_server
 

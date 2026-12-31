@@ -23,6 +23,7 @@ from config import ConfigManager, get_local_ip
 from legion_control import LegionController
 from macros import MacroManager
 from remote_desktop import RemoteDesktopController
+from sensor_helpers import HelperAppManager
 from shell_tools import ShellTools
 from system_control import SystemController
 from telemetry import TelemetryCollector
@@ -154,6 +155,7 @@ class LegionLinkServer:
         macros: MacroManager,
         telemetry: TelemetryCollector,
         tunnel: Optional[CloudTunnelManager] = None,
+        helpers: Optional[HelperAppManager] = None,
     ) -> None:
         self.config_manager = config_manager
         self.legion = legion
@@ -161,6 +163,7 @@ class LegionLinkServer:
         self.macros = macros
         self.telemetry = telemetry
         self.tunnel = tunnel
+        self.helpers = helpers
         self.remote_desktop = RemoteDesktopController()
         self.shell_tools = ShellTools()
         self.rate_limiter = AuthRateLimiter()
@@ -726,6 +729,11 @@ class LegionLinkServer:
         elif ok and action in (
             "set_power_mode",
             "set_conservation_mode",
+            "set_battery_mode",
+            "set_legion_feature",
+            "set_spectrum_profile",
+            "set_spectrum_brightness",
+            "launch_sensor_apps",
             "volume_set",
             "volume_up",
             "volume_down",
@@ -747,6 +755,9 @@ class LegionLinkServer:
         # --- Legion / Power Modes ---
         if action == "set_power_mode":
             mode = str(params.get("mode", "balanced"))
+            # Auto-start LLT if installed but not yet running so real Legion modes work
+            if self.helpers and not self.legion.get_state().llt_available:
+                self.helpers.ensure_llt_running()
             ok, msg, source = self.legion.set_power_mode(mode)
             return ok, msg, {"mode": mode, "source": source}
 
@@ -754,6 +765,36 @@ class LegionLinkServer:
             enabled = bool(params.get("enabled", True))
             ok, msg = self.legion.set_conservation_mode(enabled)
             return ok, msg, {"enabled": enabled}
+
+        if action == "set_battery_mode":
+            mode = str(params.get("mode", "normal"))
+            ok, msg = self.legion.set_battery_mode(mode)
+            return ok, msg, {"mode": mode}
+
+        if action == "set_legion_feature":
+            feature = str(params.get("feature", ""))
+            value = params.get("value")
+            ok, msg = self.legion.set_feature(feature, value)
+            return ok, msg, {"feature": feature, "value": value}
+
+        if action == "set_spectrum_profile":
+            profile = _safe_int(params.get("profile"), 1, 1, 6)
+            ok, msg = self.legion.set_spectrum_profile(profile)
+            return ok, msg, {"profile": profile}
+
+        if action == "set_spectrum_brightness":
+            level = _safe_int(params.get("level"), 5, 0, 9)
+            ok, msg = self.legion.set_spectrum_brightness(level)
+            return ok, msg, {"level": level}
+
+        if action == "launch_sensor_apps":
+            if not self.helpers:
+                return False, "Менеджер датчиков не инициализирован", None
+            install_lhm = bool(params.get("install_lhm", False))
+            ok, msg, st = self.helpers.ensure_all(auto_install_lhm=install_lhm)
+            self.telemetry.reset_sensor_backoffs()
+            self.legion.get_state(force_refresh=True)
+            return ok, msg, st
 
         # --- Audio & Media ---
         if action == "volume_set":

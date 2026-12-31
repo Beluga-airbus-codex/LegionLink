@@ -2,6 +2,7 @@ import { PowerMode } from './theme';
 
 export type ConnectionMode = 'auto' | 'lan' | 'internet';
 export type TransportType = 'lan' | 'internet';
+export type BatteryChargeMode = 'conservation' | 'normal' | 'rapidcharge';
 
 export interface PCProfile {
   id?: string;
@@ -35,7 +36,13 @@ export interface GpuTelemetry {
   power_w: number | null;
   power_limit_w: number | null;
   clock_mhz: number | null;
+  pstate?: string | null;
   source: string;
+}
+
+export interface FansTelemetry {
+  cpu_rpm: number | null;
+  gpu_rpm: number | null;
 }
 
 export interface RamTelemetry {
@@ -66,6 +73,13 @@ export interface BatteryTelemetry {
   power_source_label: string;
   time_left_min: number | null;
   charge_rate_w: number | null;
+  temperature_c?: number | null;
+  current_wh?: number | null;
+  full_charge_wh?: number | null;
+  design_wh?: number | null;
+  health_percent?: number | null;
+  cycle_count?: number | null;
+  voltage_v?: number | null;
 }
 
 export interface DisplayTelemetry {
@@ -79,10 +93,37 @@ export interface DisplayTelemetry {
 export interface PowerTelemetry {
   windows_plan: string;
   power_mode: PowerMode | string;
+  available_modes?: PowerMode[];
   power_mode_source: 'llt' | 'windows' | string;
   llt_available: boolean;
+  battery_mode?: BatteryChargeMode | string | null;
   conservation_mode: boolean | null;
   conservation_supported: boolean;
+}
+
+export interface LegionFeaturesTelemetry {
+  battery_night_charge?: boolean | null;
+  always_on_usb?: string | null;
+  hybrid_mode?: string | null;
+  instant_boot?: string | null;
+  flip_to_start?: boolean | null;
+  hdr?: boolean | null;
+  over_drive?: boolean | null;
+  microphone?: boolean | null;
+  touchpad_lock?: boolean | null;
+  fn_lock?: boolean | null;
+  win_key_lock?: boolean | null;
+  spectrum_profile?: number | null;
+  spectrum_brightness?: number | null;
+  supported_features?: string[];
+}
+
+export interface HelpersTelemetry {
+  llt_installed?: boolean;
+  llt_running?: boolean;
+  sensor_app_installed?: boolean;
+  sensor_app_name?: string | null;
+  sensor_app_running?: boolean;
 }
 
 export interface AudioTelemetry {
@@ -99,12 +140,15 @@ export interface SystemTelemetry {
 export interface TelemetrySnapshot {
   cpu: CpuTelemetry;
   gpu: GpuTelemetry;
+  fans?: FansTelemetry;
   ram: RamTelemetry;
   disk?: DiskTelemetry;
   network?: NetworkTelemetry;
   battery: BatteryTelemetry;
   display: DisplayTelemetry;
   power: PowerTelemetry;
+  legion?: LegionFeaturesTelemetry;
+  helpers?: HelpersTelemetry;
   audio: AudioTelemetry;
   system: SystemTelemetry;
 }

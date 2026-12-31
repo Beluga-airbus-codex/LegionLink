@@ -22,23 +22,27 @@ export const COLORS = {
   blueSoft: 'rgba(228, 228, 231, 0.10)',
   red: '#E5484D',         // Performance LED (signal vermilion)
   redSoft: 'rgba(229, 72, 77, 0.14)',
+  orange: '#FF6B00',      // Extreme LED (high-output orange)
+  orangeSoft: 'rgba(255, 107, 0, 0.15)',
+  purple: '#9E8CFC',      // Custom / GodMode LED (violet)
+  purpleSoft: 'rgba(158, 140, 252, 0.15)',
 
   // Muted semantic indicators
   green: '#30A46C',
   greenSoft: 'rgba(48, 164, 108, 0.14)',
   amber: '#E5A00D',
   amberSoft: 'rgba(229, 160, 13, 0.14)',
-  purple: '#9E8CFC',
   white: '#FFFFFF',
 } as const;
 
-export type PowerMode = 'quiet' | 'balanced' | 'performance';
+export type PowerMode = 'quiet' | 'balanced' | 'performance' | 'extreme' | 'custom';
 
 export const MODE_META: Record<
   PowerMode,
   {
     label: string;
     subtitle: string;
+    shortLabel: string;
     color: string;
     softBg: string;
     icon: string;
@@ -47,6 +51,7 @@ export const MODE_META: Record<
   quiet: {
     label: 'Quiet',
     subtitle: 'Тихий',
+    shortLabel: 'Тихий',
     color: COLORS.cyan,
     softBg: COLORS.cyanSoft,
     icon: 'volume-low-outline',
@@ -54,6 +59,7 @@ export const MODE_META: Record<
   balanced: {
     label: 'Balanced',
     subtitle: 'Баланс',
+    shortLabel: 'Баланс',
     color: COLORS.blue,
     softBg: COLORS.blueSoft,
     icon: 'contrast-outline',
@@ -61,9 +67,26 @@ export const MODE_META: Record<
   performance: {
     label: 'Performance',
     subtitle: 'Турбо',
+    shortLabel: 'Турбо',
     color: COLORS.red,
     softBg: COLORS.redSoft,
     icon: 'flame-outline',
+  },
+  extreme: {
+    label: 'Extreme',
+    subtitle: 'Экстрим',
+    shortLabel: 'Экстрим',
+    color: COLORS.orange,
+    softBg: COLORS.orangeSoft,
+    icon: 'flash-outline',
+  },
+  custom: {
+    label: 'Custom',
+    subtitle: 'Свой',
+    shortLabel: 'Свой',
+    color: COLORS.purple,
+    softBg: COLORS.purpleSoft,
+    icon: 'options-outline',
   },
 };
 

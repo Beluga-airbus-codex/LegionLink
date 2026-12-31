@@ -253,6 +253,10 @@ private func modeColor(_ mode: String) -> Color {
     return Color(red: 0.30, green: 0.60, blue: 1.0)
   case "performance":
     return Color(red: 0.90, green: 0.28, blue: 0.30)
+  case "extreme":
+    return Color(red: 1.0, green: 0.42, blue: 0.0)
+  case "custom":
+    return Color(red: 0.62, green: 0.55, blue: 0.99)
   default:
     return Color(red: 0.90, green: 0.90, blue: 0.92)
   }
@@ -263,6 +267,8 @@ private func modeLabel(_ mode: String) -> String {
   switch mode.lowercased() {
   case "quiet": return "Quiet"
   case "performance": return "Turbo"
+  case "extreme": return "Extreme"
+  case "custom": return "Custom"
   default: return "Balanced"
   }
 }

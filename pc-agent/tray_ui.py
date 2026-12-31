@@ -747,20 +747,22 @@ class DashboardWindowController:
             for label_txt, mkey, fg_c in [
                 ("Quiet", "quiet", CYAN),
                 ("Balanced", "balanced", TEXT),
-                ("Performance", "performance", RED),
+                ("Perf", "performance", RED),
+                ("Extreme", "extreme", "#FF6B00"),
+                ("Custom", "custom", "#9E8CFC"),
             ]:
                 tk.Button(
                     mode_row,
                     text=label_txt,
                     command=lambda k=mkey: _set_mode(k),
-                    font=("Segoe UI", 9),
+                    font=("Segoe UI", 8),
                     bg=ELEV,
                     fg=fg_c,
                     activebackground=BORDER,
                     relief="flat",
                     cursor="hand2",
                     pady=6,
-                ).pack(side="left", expand=True, fill="x", padx=3)
+                ).pack(side="left", expand=True, fill="x", padx=2)
 
             # --- CARD 4: LIVE ACTIVITY LOG ---
             log_card = tk.Frame(right_col, bg=CARD, highlightthickness=1, highlightbackground=BORDER)
@@ -863,15 +865,21 @@ class DashboardWindowController:
                     pwr = d.get("power", {})
 
                     disk = d.get("disk", {})
+                    fans = d.get("fans", {})
                     cpu_t = f"{cpu['temperature_c']:.0f}°C" if cpu.get("temperature_c") is not None else "—"
                     gpu_t = f"{gpu['temperature_c']:.0f}°C" if gpu.get("temperature_c") is not None else "—"
                     hz = f"{disp['refresh_rate_hz']}Гц" if disp.get("refresh_rate_hz") else "—"
-                    c_pct = f"C:{disk.get('percent', 0):.0f}%" if disk else ""
+                    fan_txt = (
+                        f" | Кулер {fans.get('cpu_rpm')}/{fans.get('gpu_rpm')} RPM"
+                        if fans.get("cpu_rpm") is not None
+                        else ""
+                    )
+                    bat_t = f" ({batt['temperature_c']:.0f}°C)" if batt.get("temperature_c") is not None else ""
                     tel_line_var.set(
                         f"CPU {cpu.get('usage_percent', 0):.0f}% ({cpu_t}) | "
                         f"GPU {gpu.get('usage_percent', 0):.0f}% ({gpu_t}) | "
                         f"ОЗУ {ram.get('used_gb', 0):.1f}/{ram.get('total_gb', 0):.0f}ГБ\n"
-                        f"Диск {c_pct} | АКБ {batt.get('percent', 0)}% | Экран {hz}"
+                        f"АКБ {batt.get('percent', 0)}%{bat_t} | Экран {hz}{fan_txt}"
                     )
                     src = "LLT CLI" if pwr.get("llt_available") else "Windows powercfg"
                     mode = str(pwr.get("power_mode", "balanced")).upper()

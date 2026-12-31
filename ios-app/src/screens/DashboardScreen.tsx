@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,7 +21,7 @@ interface DashboardScreenProps {
   onOpenTools?: () => void;
 }
 
-const MODES: PowerMode[] = ['quiet', 'balanced', 'performance'];
+const DEFAULT_MODES: PowerMode[] = ['quiet', 'balanced', 'performance', 'extreme'];
 
 function shortCpuName(full: string): string {
   return full
@@ -52,12 +53,20 @@ function formatUptime(sec: number | null | undefined): string {
   return `${m}м`;
 }
 
+function batteryModeLabel(mode: string | null | undefined, conservation: boolean | null | undefined): string {
+  if (mode === 'conservation' || conservation) return 'Консервация 80%';
+  if (mode === 'rapidcharge') return 'Быстрая зарядка';
+  if (mode === 'normal') return 'Обычная (100%)';
+  return 'От сети';
+}
+
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenConnect,
   onOpenTools,
 }) => {
-  const { status, hostName, latencyMs, telemetry, sendCommand } = useLegion();
+  const { status, hostName, latencyMs, telemetry, sendCommand, sendCommandAsync, showToast } = useLegion();
   const [refreshing, setRefreshing] = useState(false);
+  const [launchingHelpers, setLaunchingHelpers] = useState(false);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -65,18 +74,33 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
     setTimeout(() => setRefreshing(false), 500);
   };
 
+  const handleLaunchSensors = async (installLhm: boolean) => {
+    if (launchingHelpers) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setLaunchingHelpers(true);
+    const res = await sendCommandAsync('launch_sensor_apps', { install_lhm: installLhm }, 50000);
+    setLaunchingHelpers(false);
+    showToast(res.message || (res.ok ? 'Приложения датчиков запущены' : 'Ошибка запуска'), res.ok);
+  };
+
   const modeKey = (telemetry?.power.power_mode || 'balanced') as PowerMode;
   const activeModeMeta = MODE_META[modeKey] || MODE_META.balanced;
+  const availableModes: PowerMode[] =
+    telemetry?.power.available_modes && telemetry.power.available_modes.length > 0
+      ? (telemetry.power.available_modes.filter((m): m is PowerMode => m in MODE_META))
+      : DEFAULT_MODES;
 
   const cpuTemp = telemetry?.cpu.temperature_c ?? null;
   const cpuUsage = telemetry?.cpu.usage_percent ?? 0;
   const gpuTemp = telemetry?.gpu.temperature_c ?? null;
   const gpuUsage = telemetry?.gpu.usage_percent ?? 0;
+  const fans = telemetry?.fans;
   const ram = telemetry?.ram;
   const disk = telemetry?.disk;
   const net = telemetry?.network;
   const battery = telemetry?.battery;
   const display = telemetry?.display;
+  const helpers = telemetry?.helpers;
   const isMuted = Boolean(telemetry?.audio.muted);
 
   const batteryColor =
@@ -85,6 +109,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       : battery?.power_source === 'battery'
       ? COLORS.amber
       : COLORS.green;
+
+  const needsHelperAction =
+    telemetry != null && (cpuTemp == null || !telemetry.power.llt_available);
 
   return (
     <ScrollView
@@ -131,9 +158,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         </View>
       ) : (
         <>
-          {/* Inline Compact Mode Switcher */}
-          <View style={styles.modeBar}>
-            {MODES.map((m) => {
+          {/* Inline Mode Switcher (Quiet / Balanced / Performance / Extreme / Custom) */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.modeBarScroll}
+            style={styles.modeBarWrap}
+          >
+            {availableModes.map((m) => {
               const meta = MODE_META[m];
               const active = modeKey === m;
               return (
@@ -152,12 +184,43 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     ]}
                   />
                   <Text style={[styles.modePillText, active && styles.modePillTextActive]}>
-                    {meta.subtitle}
+                    {meta.shortLabel}
                   </Text>
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
+
+          {/* One-Tap Helper Apps Banner if CPU temp or LLT is missing */}
+          {needsHelperAction && (
+            <View style={styles.helperBanner}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.helperTitle}>
+                  {!telemetry.power.llt_available
+                    ? 'Legion Toolkit не запущен'
+                    : 'Датчик температуры CPU не активен'}
+                </Text>
+                <Text style={styles.helperSub}>
+                  {helpers?.sensor_app_installed
+                    ? `Запустить ${helpers.sensor_app_name || 'датчики'} и LLT на ПК`
+                    : 'Скачать и запустить LibreHardwareMonitor на ПК'}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => handleLaunchSensors(!helpers?.sensor_app_installed)}
+                disabled={launchingHelpers}
+                style={({ pressed }) => [styles.helperBtn, pressed && { opacity: 0.85 }]}
+              >
+                {launchingHelpers ? (
+                  <ActivityIndicator size="small" color={COLORS.bg} />
+                ) : (
+                  <Text style={styles.helperBtnText}>
+                    {helpers?.sensor_app_installed ? 'Запустить' : 'Включить'}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          )}
 
           {/* Compact 2x2 Hardware Grid */}
           <View style={styles.gridRow}>
@@ -166,7 +229,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               <View style={styles.tileTop}>
                 <Text style={styles.tileTag}>CPU</Text>
                 <Text style={styles.tileSmall}>
-                  {telemetry.cpu.freq_mhz
+                  {fans?.cpu_rpm != null
+                    ? `${fans.cpu_rpm} RPM`
+                    : telemetry.cpu.freq_mhz
                     ? `${(telemetry.cpu.freq_mhz / 1000).toFixed(2)} ГГц`
                     : `${Math.round(cpuUsage)}%`}
                 </Text>
@@ -188,9 +253,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             {/* GPU */}
             <View style={styles.metricTile}>
               <View style={styles.tileTop}>
-                <Text style={styles.tileTag}>GPU</Text>
+                <Text style={styles.tileTag}>
+                  GPU{telemetry.gpu.pstate ? ` · ${telemetry.gpu.pstate}` : ''}
+                </Text>
                 <Text style={styles.tileSmall}>
-                  {telemetry.gpu.power_w != null
+                  {fans?.gpu_rpm != null
+                    ? `${fans.gpu_rpm} RPM`
+                    : telemetry.gpu.power_w != null
                     ? `${Math.round(telemetry.gpu.power_w)} Вт`
                     : telemetry.gpu.available
                     ? 'Active'
@@ -205,8 +274,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     ? `${Math.round(gpuUsage)}%`
                     : 'iGPU'}
                 </Text>
-                {telemetry.gpu.available && gpuTemp != null && (
-                  <Text style={styles.tileSubMetric}>{Math.round(gpuUsage)}%</Text>
+                {telemetry.gpu.available && (
+                  <Text style={styles.tileSubMetric}>
+                    {telemetry.gpu.power_w != null
+                      ? `${Math.round(telemetry.gpu.power_w)}Вт`
+                      : `${Math.round(gpuUsage)}%`}
+                  </Text>
                 )}
               </View>
               <ProgressBar
@@ -269,29 +342,88 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             </View>
           </View>
 
-          {/* Compact 3-Column Status Strip: Battery, Display, Uptime */}
-          <View style={styles.stripRow}>
-            <View style={styles.miniStat}>
-              <Text style={styles.miniLabel}>АКБ</Text>
-              <Text style={[styles.miniVal, { color: batteryColor }]}>
-                {battery?.percent ?? 100}%
-              </Text>
-              <Text style={styles.miniSub} numberOfLines={1}>
-                {telemetry.power.conservation_mode
-                  ? 'Лимит 80%'
-                  : battery?.plugged_in
-                  ? 'От сети'
-                  : 'Батарея'}
-              </Text>
-            </View>
+          {/* Detailed Battery Health & Capacity Card (matching LLT Battery screen) */}
+          {battery?.present && (
+            <View style={styles.batteryCard}>
+              <View style={styles.tileTop}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.tileTag}>АККУМУЛЯТОР</Text>
+                  <Text style={[styles.batBadge, { color: batteryColor }]}>
+                    {battery.percent}%
+                  </Text>
+                </View>
+                <Text style={styles.tileSmall}>
+                  {battery.plugged_in
+                    ? batteryModeLabel(telemetry.power.battery_mode, telemetry.power.conservation_mode)
+                    : battery.time_left_min
+                    ? `~${Math.floor(battery.time_left_min / 60)}ч ${battery.time_left_min % 60}м`
+                    : 'От батареи'}
+                </Text>
+              </View>
 
+              <View style={styles.batGrid}>
+                <View style={styles.batCell}>
+                  <Text style={styles.batCellLbl}>ТЕМП.</Text>
+                  <Text style={styles.batCellVal}>
+                    {battery.temperature_c != null ? `${battery.temperature_c.toFixed(1)}°C` : '—'}
+                  </Text>
+                </View>
+                <View style={styles.batCell}>
+                  <Text style={styles.batCellLbl}>МОЩН.</Text>
+                  <Text style={styles.batCellVal}>
+                    {battery.charge_rate_w != null
+                      ? `${battery.charge_rate_w > 0 ? '+' : ''}${battery.charge_rate_w.toFixed(1)} Вт`
+                      : '0.0 Вт'}
+                  </Text>
+                </View>
+                <View style={styles.batCell}>
+                  <Text style={styles.batCellLbl}>ЁМКОСТЬ</Text>
+                  <Text style={styles.batCellVal}>
+                    {battery.current_wh != null
+                      ? `${battery.current_wh.toFixed(1)} Wh`
+                      : `${battery.percent}%`}
+                  </Text>
+                </View>
+                <View style={styles.batCell}>
+                  <Text style={styles.batCellLbl}>ИЗНОС / ЗДОР.</Text>
+                  <Text style={[styles.batCellVal, { color: COLORS.green }]}>
+                    {battery.health_percent != null ? `${battery.health_percent.toFixed(1)}%` : '—'}
+                  </Text>
+                </View>
+              </View>
+
+              {(battery.full_charge_wh != null || battery.cycle_count != null) && (
+                <Text style={styles.tileFoot}>
+                  {battery.full_charge_wh != null && battery.design_wh != null
+                    ? `Полная: ${battery.full_charge_wh.toFixed(2)} Wh / Расч.: ${battery.design_wh.toFixed(2)} Wh`
+                    : ''}
+                  {battery.cycle_count != null ? `  ·  Циклы: ${battery.cycle_count}` : ''}
+                </Text>
+              )}
+            </View>
+          )}
+
+          {/* Compact 3-Column Status Strip: Display, Fans, Uptime */}
+          <View style={styles.stripRow}>
             <View style={styles.miniStat}>
               <Text style={styles.miniLabel}>ЭКРАН</Text>
               <Text style={styles.miniVal}>
                 {display?.refresh_rate_hz ? `${display.refresh_rate_hz} Гц` : '—'}
               </Text>
               <Text style={styles.miniSub} numberOfLines={1}>
-                {display?.brightness != null ? `Ярк. ${display.brightness}%` : `${display?.width ?? ''}×${display?.height ?? ''}`}
+                {display?.brightness != null
+                  ? `Ярк. ${display.brightness}%${telemetry.legion?.hdr ? ' · HDR' : ''}`
+                  : `${display?.width ?? ''}×${display?.height ?? ''}`}
+              </Text>
+            </View>
+
+            <View style={styles.miniStat}>
+              <Text style={styles.miniLabel}>КУЛЕРЫ</Text>
+              <Text style={styles.miniVal}>
+                {fans?.cpu_rpm != null ? `${fans.cpu_rpm}` : '—'}
+              </Text>
+              <Text style={styles.miniSub} numberOfLines={1}>
+                {fans?.gpu_rpm != null ? `GPU ${fans.gpu_rpm} RPM` : 'LLT RPM'}
               </Text>
             </View>
 
@@ -306,7 +438,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             </View>
           </View>
 
-          {/* Inline Quick Controls Strip (Media + Volume + Terminal Shortcut) */}
+          {/* Inline Quick Controls Strip */}
           <View style={styles.quickDock}>
             <Pressable
               onPress={() => {
@@ -464,22 +596,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  modeBar: {
-    flexDirection: 'row',
+  modeBarWrap: {
     backgroundColor: COLORS.surface,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
+  },
+  modeBarScroll: {
+    flexGrow: 1,
+    flexDirection: 'row',
     padding: 3,
     gap: 3,
   },
   modePill: {
     flex: 1,
+    minWidth: 68,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 5,
     paddingVertical: 7,
+    paddingHorizontal: 8,
     borderRadius: 6,
   },
   modePillActive: {
@@ -492,11 +629,46 @@ const styles = StyleSheet.create({
   },
   modePillText: {
     color: COLORS.textSecondary,
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '500',
   },
   modePillTextActive: {
     color: COLORS.textPrimary,
+    fontWeight: '600',
+  },
+  helperBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.amberSoft,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 160, 13, 0.35)',
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  helperTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  helperSub: {
+    color: COLORS.textSecondary,
+    fontSize: 10.5,
+    marginTop: 1,
+  },
+  helperBtn: {
+    backgroundColor: COLORS.textPrimary,
+    borderRadius: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    minWidth: 82,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  helperBtnText: {
+    color: COLORS.bg,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   gridRow: {
@@ -568,6 +740,46 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontSize: 11,
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
+  batteryCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 11,
+    gap: 7,
+  },
+  batBadge: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  batGrid: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  batCell: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 2,
+  },
+  batCellLbl: {
+    color: COLORS.textMuted,
+    fontSize: 8.5,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+  },
+  batCellVal: {
+    color: COLORS.textPrimary,
+    fontSize: 11.5,
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   stripRow: {

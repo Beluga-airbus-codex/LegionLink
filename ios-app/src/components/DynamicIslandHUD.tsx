@@ -19,7 +19,7 @@ interface DynamicIslandHUDProps {
   onOpenConnect: () => void;
 }
 
-const MODES: PowerMode[] = ['quiet', 'balanced', 'performance'];
+const DEFAULT_MODES: PowerMode[] = ['quiet', 'balanced', 'performance', 'extreme'];
 
 export const DynamicIslandHUD: React.FC<DynamicIslandHUDProps> = ({ onOpenConnect }) => {
   const insets = useSafeAreaInsets();
@@ -239,27 +239,29 @@ export const DynamicIslandHUD: React.FC<DynamicIslandHUDProps> = ({ onOpenConnec
 
             {/* Quick Mode Switch */}
             <View style={styles.expModesRow}>
-              {MODES.map((m) => {
-                const meta = MODE_META[m];
-                const active = modeKey === m && isConnected;
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => handleQuickCmd('set_power_mode', { mode: m })}
-                    style={[styles.expModeBtn, active && styles.expModeBtnActive]}
-                  >
-                    <View
-                      style={[
-                        styles.expModeLed,
-                        { backgroundColor: active ? meta.color : COLORS.borderLight },
-                      ]}
-                    />
-                    <Text style={[styles.expModeBtnText, active && styles.expModeBtnTextActive]}>
-                      {meta.subtitle}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {(telemetry?.power.available_modes?.filter((m): m is PowerMode => m in MODE_META) || DEFAULT_MODES)
+                .slice(0, 4)
+                .map((m) => {
+                  const meta = MODE_META[m];
+                  const active = modeKey === m && isConnected;
+                  return (
+                    <Pressable
+                      key={m}
+                      onPress={() => handleQuickCmd('set_power_mode', { mode: m })}
+                      style={[styles.expModeBtn, active && styles.expModeBtnActive]}
+                    >
+                      <View
+                        style={[
+                          styles.expModeLed,
+                          { backgroundColor: active ? meta.color : COLORS.borderLight },
+                        ]}
+                      />
+                      <Text style={[styles.expModeBtnText, active && styles.expModeBtnTextActive]}>
+                        {meta.shortLabel}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
             </View>
 
             {/* Quick Actions Row */}
