@@ -10,54 +10,122 @@ struct ControlWatchView: View {
         (client.telemetry?.power?.power_mode ?? "balanced").lowercased()
     }
 
-    private var conservationOn: Bool {
-        client.telemetry?.power?.conservation_mode ?? false
+    private var batteryMode: String {
+        if let bm = client.telemetry?.power?.battery_mode, !bm.isEmpty {
+            return bm.lowercased()
+        }
+        return (client.telemetry?.power?.conservation_mode ?? false) ? "conservation" : "normal"
     }
 
     private var isMuted: Bool {
         client.telemetry?.audio?.muted ?? false
     }
 
+    private var micOn: Bool {
+        client.telemetry?.legion?.microphone ?? true
+    }
+
+    private var touchpadLocked: Bool {
+        client.telemetry?.legion?.touchpad_lock ?? false
+    }
+
+    private var hdrOn: Bool {
+        client.telemetry?.legion?.hdr ?? false
+    }
+
+    private var spectrumProfile: Int {
+        client.telemetry?.legion?.spectrum_profile ?? 1
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text("LEGION")
-                    .font(.system(size: 12, weight: .black))
+                Text("РЕЖИМ LEGION")
+                    .font(.system(size: 10, weight: .black))
                     .foregroundColor(LegionTheme.cyan)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                // 3 Compact Performance Modes
+                // Row 1: Quiet / Balanced / Performance
                 HStack(spacing: 5) {
                     modeButton(key: "quiet", title: "Тихий", icon: "leaf.fill", color: LegionTheme.cyan)
                     modeButton(key: "balanced", title: "Баланс", icon: "gauge.medium", color: LegionTheme.blue)
                     modeButton(key: "performance", title: "Турбо", icon: "flame.fill", color: LegionTheme.red)
                 }
 
-                // Conservation Mode (80%) Toggle
-                Button {
-                    client.sendCommand("set_conservation_mode", params: ["enabled": !conservationOn])
-                } label: {
-                    HStack {
-                        Image(systemName: "shield.checkmark.fill")
-                            .foregroundColor(conservationOn ? LegionTheme.green : LegionTheme.muted)
-                        Text("АКБ 80%")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundColor(.white)
-                        Spacer()
-                        Text(conservationOn ? "ВКЛ" : "ВЫКЛ")
-                            .font(.system(size: 10, weight: .black))
-                            .foregroundColor(conservationOn ? LegionTheme.green : LegionTheme.muted)
+                // Row 2: Extreme / Custom
+                HStack(spacing: 5) {
+                    modeButton(key: "extreme", title: "Экстрим", icon: "bolt.fill", color: LegionTheme.orange)
+                    modeButton(key: "custom", title: "Свой", icon: "slider.horizontal.3", color: LegionTheme.purple)
+                }
+
+                // Battery Charging Modes: Conservation / Normal / Rapid Charge
+                Text("ЗАРЯДКА АКБ")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundColor(LegionTheme.green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 2)
+
+                HStack(spacing: 5) {
+                    batButton(key: "conservation", title: "80%", color: LegionTheme.green)
+                    batButton(key: "normal", title: "100%", color: LegionTheme.blue)
+                    batButton(key: "rapidcharge", title: "Rapid", color: LegionTheme.amber)
+                }
+
+                // Hardware Quick Toggles (Mic, Touchpad, HDR, Keyboard RGB Profile)
+                HStack(spacing: 5) {
+                    quickToggle(
+                        icon: micOn ? "mic.fill" : "mic.slash.fill",
+                        label: "Микр.",
+                        active: micOn,
+                        color: LegionTheme.green
+                    ) {
+                        client.sendCommand("set_legion_feature", params: ["feature": "microphone", "value": !micOn])
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(conservationOn ? LegionTheme.green.opacity(0.18) : LegionTheme.card)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(conservationOn ? LegionTheme.green : Color.clear, lineWidth: 1)
-                            )
-                    )
+                    quickToggle(
+                        icon: "hand.tap.fill",
+                        label: "Тачпад",
+                        active: touchpadLocked,
+                        color: LegionTheme.cyan
+                    ) {
+                        client.sendCommand("set_legion_feature", params: ["feature": "touchpad-lock", "value": !touchpadLocked])
+                    }
+                }
+
+                HStack(spacing: 5) {
+                    quickToggle(
+                        icon: "sparkles.tv",
+                        label: "HDR",
+                        active: hdrOn,
+                        color: LegionTheme.amber
+                    ) {
+                        client.sendCommand("set_legion_feature", params: ["feature": "hdr", "value": !hdrOn])
+                    }
+                    quickToggle(
+                        icon: "keyboard.fill",
+                        label: "RGB П\(spectrumProfile)",
+                        active: true,
+                        color: LegionTheme.purple
+                    ) {
+                        let nextP = (spectrumProfile % 6) + 1
+                        client.sendCommand("set_spectrum_profile", params: ["profile": nextP])
+                    }
+                }
+
+                // Launch LLT & Sensor Apps Helper Button
+                Button {
+                    client.sendCommand("launch_sensor_apps", params: ["install_lhm": false])
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "thermometer.medium")
+                            .foregroundColor(LegionTheme.amber)
+                        Text("Запустить LLT / Датчики")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 11).fill(LegionTheme.card))
                 }
                 .buttonStyle(.plain)
 
@@ -125,19 +193,34 @@ struct ControlWatchView: View {
                     mediaBtn(icon: "forward.fill") { client.sendCommand("media_next") }
                 }
 
-                // Power Actions: Lock & Sleep
-                HStack(spacing: 6) {
+                // Power Actions: Lock, Screen Off & Sleep
+                HStack(spacing: 5) {
                     Button {
                         client.sendCommand("system_lock")
                     } label: {
-                        HStack(spacing: 4) {
+                        VStack(spacing: 2) {
                             Image(systemName: "lock.fill")
                             Text("Блок")
                         }
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundColor(LegionTheme.cyan)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 11).fill(LegionTheme.card))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        client.sendCommand("monitor_off")
+                    } label: {
+                        VStack(spacing: 2) {
+                            Image(systemName: "eye.slash.fill")
+                            Text("Экран")
+                        }
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
                         .background(RoundedRectangle(cornerRadius: 11).fill(LegionTheme.card))
                     }
                     .buttonStyle(.plain)
@@ -145,14 +228,14 @@ struct ControlWatchView: View {
                     Button {
                         confirmSleep = true
                     } label: {
-                        HStack(spacing: 4) {
+                        VStack(spacing: 2) {
                             Image(systemName: "moon.fill")
                             Text("Сон")
                         }
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 10, weight: .bold))
                         .foregroundColor(LegionTheme.red)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 9)
+                        .padding(.vertical, 8)
                         .background(RoundedRectangle(cornerRadius: 11).fill(LegionTheme.red.opacity(0.16)))
                     }
                     .buttonStyle(.plain)
@@ -179,9 +262,9 @@ struct ControlWatchView: View {
         return Button {
             client.sendCommand("set_power_mode", params: ["mode": key])
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundColor(isActive ? color : LegionTheme.muted)
                 Text(title)
                     .font(.system(size: 9, weight: .bold))
@@ -189,7 +272,7 @@ struct ControlWatchView: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
+            .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 11)
                     .fill(isActive ? color.opacity(0.22) : LegionTheme.card)
@@ -197,6 +280,56 @@ struct ControlWatchView: View {
                         RoundedRectangle(cornerRadius: 11)
                             .stroke(isActive ? color : Color.clear, lineWidth: 1.2)
                     )
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func batButton(key: String, title: String, color: Color) -> some View {
+        let isActive = batteryMode == key
+        return Button {
+            client.sendCommand("set_battery_mode", params: ["mode": key])
+        } label: {
+            Text(title)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(isActive ? color : .white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(isActive ? color.opacity(0.22) : LegionTheme.card)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(isActive ? color : Color.clear, lineWidth: 1.1)
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func quickToggle(
+        icon: String,
+        label: String,
+        active: Bool,
+        color: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(active ? color : LegionTheme.muted)
+                Text(label)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(active ? .white : LegionTheme.muted)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(active ? color.opacity(0.18) : LegionTheme.card)
             )
         }
         .buttonStyle(.plain)

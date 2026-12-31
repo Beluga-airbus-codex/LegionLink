@@ -54,10 +54,12 @@ struct TelemetryEnvelope: Decodable {
 struct TelemetryData: Decodable {
     let cpu: CpuStats?
     let gpu: GpuStats?
+    let fans: FansStats?
     let ram: RamStats?
     let battery: BatteryStats?
     let display: DisplayStats?
     let power: PowerStats?
+    let legion: LegionFeatureStats?
     let audio: AudioStats?
     let system: SystemStats?
 }
@@ -77,6 +79,12 @@ struct GpuStats: Decodable {
     let vram_used_gb: Double?
     let vram_total_gb: Double?
     let power_w: Double?
+    let pstate: String?
+}
+
+struct FansStats: Decodable {
+    let cpu_rpm: Int?
+    let gpu_rpm: Int?
 }
 
 struct RamStats: Decodable {
@@ -91,19 +99,41 @@ struct BatteryStats: Decodable {
     let plugged_in: Bool?
     let power_source: String?
     let power_source_label: String?
+    let temperature_c: Double?
+    let current_wh: Double?
+    let full_charge_wh: Double?
+    let health_percent: Double?
+    let charge_rate_w: Double?
 }
 
 struct DisplayStats: Decodable {
     let refresh_rate_hz: Int?
     let width: Int?
     let height: Int?
+    let brightness: Int?
 }
 
 struct PowerStats: Decodable {
     let windows_plan: String?
     let power_mode: String?
+    let available_modes: [String]?
     let llt_available: Bool?
+    let battery_mode: String?
     let conservation_mode: Bool?
+}
+
+struct LegionFeatureStats: Decodable {
+    let battery_night_charge: Bool?
+    let always_on_usb: String?
+    let hybrid_mode: String?
+    let hdr: Bool?
+    let over_drive: Bool?
+    let microphone: Bool?
+    let touchpad_lock: Bool?
+    let fn_lock: Bool?
+    let win_key_lock: Bool?
+    let spectrum_profile: Int?
+    let spectrum_brightness: Int?
 }
 
 struct AudioStats: Decodable {
@@ -133,9 +163,41 @@ enum LegionTheme {
     static let cyan = Color(red: 0/255, green: 212/255, blue: 255/255)
     static let blue = Color(red: 59/255, green: 130/255, blue: 246/255)
     static let red = Color(red: 255/255, green: 42/255, blue: 75/255)
+    static let orange = Color(red: 255/255, green: 107/255, blue: 0/255)
+    static let purple = Color(red: 158/255, green: 140/255, blue: 252/255)
     static let green = Color(red: 16/255, green: 185/255, blue: 129/255)
     static let amber = Color(red: 245/255, green: 158/255, blue: 11/255)
     static let muted = Color(red: 148/255, green: 163/255, blue: 184/255)
+
+    static func modeColor(_ mode: String) -> Color {
+        switch mode.lowercased() {
+        case "quiet": return cyan
+        case "performance": return red
+        case "extreme": return orange
+        case "custom", "godmode": return purple
+        default: return blue
+        }
+    }
+
+    static func modeIcon(_ mode: String) -> String {
+        switch mode.lowercased() {
+        case "quiet": return "leaf.fill"
+        case "performance": return "flame.fill"
+        case "extreme": return "bolt.fill"
+        case "custom", "godmode": return "slider.horizontal.3"
+        default: return "gauge.medium"
+        }
+    }
+
+    static func modeShortTitle(_ mode: String) -> String {
+        switch mode.lowercased() {
+        case "quiet": return "Тихий"
+        case "performance": return "Турбо"
+        case "extreme": return "Экстрим"
+        case "custom", "godmode": return "Свой"
+        default: return "Баланс"
+        }
+    }
 
     static func color(fromHex hex: String?) -> Color {
         guard let raw = hex?.trimmingCharacters(in: CharacterSet(charactersIn: "# ")),

@@ -147,7 +147,7 @@ final class WatchLegionClient: ObservableObject {
         } else {
             let host = config.ip
             guard !host.isEmpty else { return nil }
-            if host.hasPrefix("https://") || host.hasPrefix("wss://") || host.contains("trycloudflare.com") {
+            if host.hasPrefix("https://") || host.hasPrefix("wss://") || host.contains("trycloudflare.com") || host.contains("serveousercontent.com") || host.contains("serveo.net") {
                 let clean = host
                     .replacingOccurrences(of: "https://", with: "")
                     .replacingOccurrences(of: "http://", with: "")

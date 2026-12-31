@@ -8,11 +8,15 @@ on:
       - '.github/workflows/build-watch.yml'
   workflow_dispatch:
 
+concurrency:
+  group: build-watch-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-watchos:
     name: Build LegionLinkWatch + Combined iPhone+Watch IPA (macOS)
-    runs-on: macos-latest
-    timeout-minutes: 35
+    runs-on: macos-15-intel
+    timeout-minutes: 45
 
     env:
       CI: true
@@ -27,6 +31,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: ios-app/package-lock.json
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods/repos
+          key: pods-${{ runner.os }}-${{ hashFiles('ios-app/package-lock.json', 'ios-app/app.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -78,7 +94,7 @@ jobs:
 
       - name: Generate native iOS project (Expo Prebuild)
         working-directory: ios-app
-        run: npx expo prebuild --platform ios --clean --non-interactive
+        run: npx expo prebuild --platform ios --clean
 
       - name: Disable code signing for all Pod targets
         working-directory: ios-app/ios

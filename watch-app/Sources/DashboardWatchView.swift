@@ -65,12 +65,14 @@ struct DashboardWatchView: View {
                             title: "CPU",
                             load: tel.cpu?.usage_percent ?? 0,
                             temp: tel.cpu?.temperature_c,
+                            sub: tel.fans?.cpu_rpm != nil ? "\(tel.fans!.cpu_rpm!) rpm" : "\(Int(round(tel.cpu?.usage_percent ?? 0)))%",
                             accent: LegionTheme.cyan
                         )
                         watchGaugeCard(
-                            title: "GPU",
+                            title: tel.gpu?.pstate != nil ? "GPU \(tel.gpu!.pstate!)" : "GPU",
                             load: tel.gpu?.usage_percent ?? 0,
                             temp: tel.gpu?.temperature_c,
+                            sub: tel.fans?.gpu_rpm != nil ? "\(tel.fans!.gpu_rpm!) rpm" : "\(Int(round(tel.gpu?.usage_percent ?? 0)))%",
                             accent: (tel.gpu?.available ?? false) ? LegionTheme.red : LegionTheme.muted
                         )
                     }
@@ -92,11 +94,12 @@ struct DashboardWatchView: View {
                     .padding(8)
                     .background(RoundedRectangle(cornerRadius: 12).fill(LegionTheme.card))
 
-                    // Compact Pills: Battery + Refresh Rate + Active Mode
+                    // Battery & Display
                     HStack(spacing: 6) {
+                        let batTemp = tel.battery?.temperature_c != nil ? " \(Int(round(tel.battery!.temperature_c!)))°" : ""
                         compactPill(
                             icon: (tel.battery?.plugged_in ?? false) ? "bolt.fill" : "battery.75",
-                            text: "\(tel.battery?.percent ?? 100)%",
+                            text: "\(tel.battery?.percent ?? 100)%\(batTemp)",
                             color: LegionTheme.green
                         )
                         compactPill(
@@ -106,18 +109,28 @@ struct DashboardWatchView: View {
                         )
                     }
 
+                    // Mode & Volume
                     HStack(spacing: 6) {
-                        let mode = (tel.power?.power_mode ?? "balanced").uppercased()
-                        let modeColor: Color = mode == "PERFORMANCE" ? LegionTheme.red : (mode == "QUIET" ? LegionTheme.cyan : LegionTheme.blue)
+                        let rawMode = (tel.power?.power_mode ?? "balanced").lowercased()
                         compactPill(
-                            icon: mode == "PERFORMANCE" ? "flame.fill" : (mode == "QUIET" ? "leaf.fill" : "gauge.medium"),
-                            text: mode,
-                            color: modeColor
+                            icon: LegionTheme.modeIcon(rawMode),
+                            text: LegionTheme.modeShortTitle(rawMode),
+                            color: LegionTheme.modeColor(rawMode)
                         )
                         compactPill(
                             icon: (tel.audio?.muted ?? false) ? "speaker.slash.fill" : "speaker.wave.2.fill",
                             text: (tel.audio?.muted ?? false) ? "MUTE" : "\(tel.audio?.volume ?? 0)%",
                             color: (tel.audio?.muted ?? false) ? LegionTheme.red : LegionTheme.blue
+                        )
+                    }
+
+                    // Battery Wh / Health strip
+                    if let health = tel.battery?.health_percent {
+                        let curWh = tel.battery?.current_wh != nil ? String(format: "%.1fWh · ", tel.battery!.current_wh!) : ""
+                        compactPill(
+                            icon: "heart.fill",
+                            text: "\(curWh)АКБ \(String(format: "%.1f%%", health))",
+                            color: LegionTheme.green
                         )
                     }
                 } else {
@@ -143,12 +156,13 @@ struct DashboardWatchView: View {
         }
     }
 
-    private func watchGaugeCard(title: String, load: Double, temp: Double?, accent: Color) -> some View {
+    private func watchGaugeCard(title: String, load: Double, temp: Double?, sub: String, accent: Color) -> some View {
         let clampedLoad = min(100, max(0, load))
         return VStack(spacing: 4) {
             Text(title)
                 .font(.system(size: 10, weight: .heavy))
                 .foregroundColor(accent)
+                .lineLimit(1)
 
             Gauge(value: clampedLoad, in: 0...100) {
                 EmptyView()
@@ -169,9 +183,10 @@ struct DashboardWatchView: View {
             .tint(accent)
             .scaleEffect(0.95)
 
-            Text("\(Int(round(clampedLoad)))%")
-                .font(.system(size: 10, weight: .semibold))
+            Text(sub)
+                .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(LegionTheme.muted)
+                .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
