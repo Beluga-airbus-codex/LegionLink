@@ -15,8 +15,8 @@ concurrency:
 jobs:
   build-unsigned-ipa:
     name: Build LegionLink-unsigned.ipa (macOS)
-    runs-on: macos-15
-    timeout-minutes: 35
+    runs-on: macos-15-intel
+    timeout-minutes: 55
 
     env:
       CI: true
