@@ -1,3 +1,4 @@
+import { HomeCover, useAppearance } from '../components/HomeCover';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,7 +13,6 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 
 import { ProgressBar } from '../components/ProgressBar';
-import { StatusBadge } from '../components/StatusBadge';
 import { useLegion } from '../context/LegionContext';
 import { COLORS, getLoadColor, getTempColor, MODE_META, PowerMode } from '../theme';
 
@@ -65,6 +65,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onOpenTools,
 }) => {
   const { status, hostName, latencyMs, telemetry, sendCommand, sendCommandAsync, showToast } = useLegion();
+  const look = useAppearance();
   const [refreshing, setRefreshing] = useState(false);
   const [launchingHelpers, setLaunchingHelpers] = useState(false);
 
@@ -84,7 +85,6 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   };
 
   const modeKey = (telemetry?.power.power_mode || 'balanced') as PowerMode;
-  const activeModeMeta = MODE_META[modeKey] || MODE_META.balanced;
   const availableModes: PowerMode[] =
     telemetry?.power.available_modes && telemetry.power.available_modes.length > 0
       ? (telemetry.power.available_modes.filter((m): m is PowerMode => m in MODE_META))
@@ -125,39 +125,25 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         />
       }
     >
-      {/* Compact Header */}
-      <View style={styles.header}>
-        <Pressable onPress={onOpenConnect} style={styles.headerLeft}>
-          <View style={styles.hostRow}>
-            <View style={[styles.modeDot, { backgroundColor: activeModeMeta.color }]} />
-            <Text style={styles.hostTitle} numberOfLines={1}>
-              {hostName}
-            </Text>
-            <Ionicons name="chevron-down" size={14} color={COLORS.textMuted} />
-          </View>
-        </Pressable>
-
-        <StatusBadge status={status} latencyMs={latencyMs} onPress={onOpenConnect} />
-      </View>
-
+      <HomeCover look={look} host={hostName} status={status} latency={latencyMs}
+        onConnect={onOpenConnect} battery={battery?.percent} hz={display?.refresh_rate_hz} />
       {!telemetry ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="laptop-outline" size={28} color={COLORS.textMuted} />
-          <Text style={styles.emptyTitle}>
-            {status === 'connected' ? 'Получение телеметрии...' : 'ПК не подключён'}
-          </Text>
-          <Text style={styles.emptySub}>
-            Отсканируйте QR-код из LegionLink PC Agent для доступа к датчикам, управлению и консоли.
-          </Text>
-          {status !== 'connected' && (
-            <Pressable onPress={onOpenConnect} style={styles.connectCta}>
-              <Ionicons name="qr-code-outline" size={15} color={COLORS.bg} />
-              <Text style={styles.connectCtaText}>Подключить ПК</Text>
-            </Pressable>
-          )}
+          <Text style={styles.emptyTitle}>{status === 'connected' ? 'Получаем данные с ПК…' : 'Первое подключение'}</Text>
+          {status !== 'connected' && [
+            'Откройте LegionLink на компьютере.',
+            'Выберите «Подключение» в боковом меню.',
+            'Нажмите «Подключить ПК» и отсканируйте QR-код.',
+          ].map((step,i) => (
+            <View key={step} style={{flexDirection:'row', alignItems:'center', gap:12, paddingVertical:6}}>
+              <Text style={{color:look.color, fontSize:16, fontWeight:'700'}}>{i+1}</Text>
+              <Text style={{flex:1, color:COLORS.textSecondary, fontSize:15, lineHeight:21}}>{step}</Text>
+            </View>
+          ))}
         </View>
       ) : (
         <>
+          <Text style={styles.section}>Режим питания</Text>
           {/* Inline Mode Switcher (Quiet / Balanced / Performance / Extreme / Custom) */}
           <ScrollView
             horizontal
@@ -175,12 +161,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                     sendCommand('set_power_mode', { mode: m });
                   }}
-                  style={[styles.modePill, active && styles.modePillActive]}
+                  style={[styles.modePill, active && {backgroundColor:look.color}]}
                 >
                   <View
                     style={[
                       styles.modePillDot,
-                      { backgroundColor: active ? meta.color : COLORS.borderLight },
+                      { backgroundColor: active ? COLORS.bg : COLORS.borderLight },
                     ]}
                   />
                   <Text style={[styles.modePillText, active && styles.modePillTextActive]}>
@@ -222,6 +208,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
             </View>
           )}
 
+          <Text style={styles.section}>Мониторинг</Text>
           {/* Compact 2x2 Hardware Grid */}
           <View style={styles.gridRow}>
             {/* CPU */}
@@ -244,7 +231,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   <Text style={styles.tileSubMetric}>{Math.round(cpuUsage)}%</Text>
                 )}
               </View>
-              <ProgressBar percent={cpuUsage} color={getLoadColor(cpuUsage)} height={4} />
+              <ProgressBar percent={cpuUsage} color={cpuUsage < 65 ? look.color : getLoadColor(cpuUsage)} height={4} />
               <Text style={styles.tileFoot} numberOfLines={1}>
                 {shortCpuName(telemetry.cpu.name)}
               </Text>
@@ -284,7 +271,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               </View>
               <ProgressBar
                 percent={gpuUsage}
-                color={telemetry.gpu.available ? getLoadColor(gpuUsage) : COLORS.textMuted}
+                color={telemetry.gpu.available ? (gpuUsage < 65 ? COLORS.cyan : getLoadColor(gpuUsage)) : COLORS.textMuted}
                 height={4}
               />
               <Text style={styles.tileFoot} numberOfLines={1}>
@@ -529,11 +516,12 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
+  section: {color: COLORS.textPrimary, fontWeight:"600", fontSize:18, marginTop:6},
   flex: { flex: 1, backgroundColor: COLORS.bg },
   content: {
-    padding: 12,
-    paddingBottom: 24,
-    gap: 8,
+    padding: 16,
+    paddingBottom: 32,
+    gap: 12,
   },
   header: {
     flexDirection: 'row',
@@ -562,7 +550,7 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 10,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 20,
@@ -572,7 +560,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: '600',
   },
   emptySub: {
@@ -615,7 +603,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: 7,
+    paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 6,
   },
@@ -629,11 +617,11 @@ const styles = StyleSheet.create({
   },
   modePillText: {
     color: COLORS.textSecondary,
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: '500',
   },
   modePillTextActive: {
-    color: COLORS.textPrimary,
+    color: COLORS.bg,
     fontWeight: '600',
   },
   helperBanner: {
@@ -643,7 +631,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.amberSoft,
     borderWidth: 1,
     borderColor: 'rgba(229, 160, 13, 0.35)',
-    borderRadius: 9,
+    borderRadius: 16,
     paddingHorizontal: 11,
     paddingVertical: 9,
   },
@@ -661,14 +649,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.textPrimary,
     borderRadius: 6,
     paddingHorizontal: 11,
-    paddingVertical: 7,
+    paddingVertical: 12,
     minWidth: 82,
     alignItems: 'center',
     justifyContent: 'center',
   },
   helperBtnText: {
     color: COLORS.bg,
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: '600',
   },
   gridRow: {
@@ -678,7 +666,7 @@ const styles = StyleSheet.create({
   metricTile: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderRadius: 9,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 11,
@@ -692,13 +680,13 @@ const styles = StyleSheet.create({
   },
   tileTag: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.5,
   },
   tileSmall: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
   },
@@ -710,7 +698,7 @@ const styles = StyleSheet.create({
   },
   tileValue: {
     color: COLORS.textPrimary,
-    fontSize: 21,
+    fontSize: 26,
     fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
@@ -723,7 +711,7 @@ const styles = StyleSheet.create({
   },
   tileFoot: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '400',
     fontVariant: ['tabular-nums'],
   },
@@ -744,7 +732,7 @@ const styles = StyleSheet.create({
   },
   batteryCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 9,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 11,
@@ -772,13 +760,13 @@ const styles = StyleSheet.create({
   },
   batCellLbl: {
     color: COLORS.textMuted,
-    fontSize: 8.5,
+    fontSize: 10,
     fontWeight: '600',
     letterSpacing: 0.3,
   },
   batCellVal: {
     color: COLORS.textPrimary,
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -789,7 +777,7 @@ const styles = StyleSheet.create({
   miniStat: {
     flex: 1,
     backgroundColor: COLORS.surface,
-    borderRadius: 9,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 10,
@@ -804,20 +792,20 @@ const styles = StyleSheet.create({
   },
   miniVal: {
     color: COLORS.textPrimary,
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   miniSub: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '400',
   },
   quickDock: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: 9,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 5,

@@ -2,7 +2,7 @@ name: Build Unsigned iOS IPA (LegionLink)
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ ios/mobile-ui-build-3 ]
     paths:
       - 'ios-app/**'
       - '.github/workflows/build-ipa.yml'
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build-unsigned-ipa:
     name: Build LegionLink-unsigned.ipa (macOS)
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 35
 
     env:
@@ -53,11 +53,11 @@ jobs:
 
       - name: Install JavaScript dependencies
         working-directory: ios-app
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Generate native iOS project (Expo Prebuild)
         working-directory: ios-app
-        run: npx expo prebuild --platform ios --clean
+        run: npx expo prebuild --platform ios --clean --no-install
 
       - name: Disable code signing for all Pod targets (Xcode 16 compatibility)
         working-directory: ios-app/ios

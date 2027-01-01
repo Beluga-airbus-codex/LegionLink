@@ -711,7 +711,7 @@ const WIDGET_INFO_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
   <key>CFBundleShortVersionString</key>
   <string>2.0.0</string>
   <key>CFBundleVersion</key>
-  <string>2</string>
+  <string>3</string>
   <key>MinimumOSVersion</key>
   <string>16.2</string>
   <key>NSLocalNetworkUsageDescription</key>
@@ -893,13 +893,11 @@ module.exports = function withDynamicIsland(config) {
             bc.buildSettings.SWIFT_VERSION = '5.0';
             bc.buildSettings.TARGETED_DEVICE_FAMILY = '"1"';
             bc.buildSettings.MARKETING_VERSION = '2.0.0';
-            bc.buildSettings.CURRENT_PROJECT_VERSION = '2';
+            bc.buildSettings.CURRENT_PROJECT_VERSION = '3';
             bc.buildSettings.GENERATE_INFOPLIST_FILE = 'NO';
             bc.buildSettings.INFOPLIST_FILE = `"${WIDGET_TARGET_NAME}/${WIDGET_TARGET_NAME}-Info.plist"`;
             bc.buildSettings.PRODUCT_BUNDLE_IDENTIFIER = `"${widgetBundleId}"`;
-            bc.buildSettings.CODE_SIGNING_ALLOWED = 'NO';
-            bc.buildSettings.CODE_SIGNING_REQUIRED = 'NO';
-            bc.buildSettings.CODE_SIGN_IDENTITY = '""';
+            bc.buildSettings.CODE_SIGN_STYLE = 'Automatic';
             bc.buildSettings.ENABLE_USER_SCRIPT_SANDBOXING = 'NO';
             bc.buildSettings.CLANG_ENABLE_MODULES = 'YES';
           }

@@ -1,37 +1,37 @@
 export const COLORS = {
   // Neutral industrial charcoal (no blue-slate tint)
-  bg: '#0C0C0E',
-  surface: '#141416',
-  surfaceElevated: '#1C1C1F',
-  surfacePressed: '#26262A',
-  border: '#232327',
-  borderLight: '#323238',
+  bg: '#16191D',
+  surface: '#21252A',
+  surfaceElevated: '#2B3036',
+  surfacePressed: '#353A41',
+  border: '#343A3B',
+  borderLight: '#454B4D',
 
-  textPrimary: '#F4F4F5',
-  textSecondary: '#A1A1AA',
-  textMuted: '#686870',
+  textPrimary: '#F3F3F1',
+  textSecondary: '#C4CBD5',
+  textMuted: '#AEB6C0',
 
   // Primary monochrome accent
-  accent: '#F4F4F5',
-  accentSoft: 'rgba(244, 244, 245, 0.10)',
+  accent: '#F3F3F1',
+  accentSoft: 'rgba(243, 239, 230, 0.10)',
 
-  // Hardware LED palette (matches real Lenovo Legion power button LEDs)
-  cyan: '#4C9AFF',        // Quiet LED (calm hardware blue)
-  cyanSoft: 'rgba(76, 154, 255, 0.12)',
+  // Muted power mode indicators
+  cyan: '#A7BACB',        // Quiet LED (calm hardware blue)
+  cyanSoft: 'rgba(167, 186, 203, 0.12)',
   blue: '#E4E4E7',        // Balanced LED (crisp hardware white)
   blueSoft: 'rgba(228, 228, 231, 0.10)',
-  red: '#E5484D',         // Performance LED (signal vermilion)
-  redSoft: 'rgba(229, 72, 77, 0.14)',
-  orange: '#FF6B00',      // Extreme LED (high-output orange)
-  orangeSoft: 'rgba(255, 107, 0, 0.15)',
-  purple: '#9E8CFC',      // Custom / GodMode LED (violet)
-  purpleSoft: 'rgba(158, 140, 252, 0.15)',
+  red: '#E0A093',         // Performance LED (signal vermilion)
+  redSoft: 'rgba(224, 160, 147, 0.14)',
+  orange: '#D8AC88',      // Extreme LED (high-output orange)
+  orangeSoft: 'rgba(216, 172, 136, 0.15)',
+  purple: '#C1B6CA',      // Custom / GodMode LED (violet)
+  purpleSoft: 'rgba(193, 182, 202, 0.15)',
 
   // Muted semantic indicators
-  green: '#30A46C',
-  greenSoft: 'rgba(48, 164, 108, 0.14)',
-  amber: '#E5A00D',
-  amberSoft: 'rgba(229, 160, 13, 0.14)',
+  green: '#ABC6AF',
+  greenSoft: 'rgba(171, 198, 175, 0.14)',
+  amber: '#DDC597',
+  amberSoft: 'rgba(221, 197, 151, 0.14)',
   white: '#FFFFFF',
 } as const;
 

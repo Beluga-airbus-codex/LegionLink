@@ -26,7 +26,7 @@ const TABS: Array<{
 }> = [
   { key: 'dashboard', label: 'Обзор', icon: 'pulse-outline', activeIcon: 'pulse' },
   { key: 'control', label: 'Пульт', icon: 'options-outline', activeIcon: 'options' },
-  { key: 'tools', label: 'Шелл', icon: 'terminal-outline', activeIcon: 'terminal' },
+  { key: 'tools', label: 'Консоль', icon: 'terminal-outline', activeIcon: 'terminal' },
   { key: 'remote', label: 'Экран', icon: 'desktop-outline', activeIcon: 'desktop' },
   { key: 'macros', label: 'Макро', icon: 'grid-outline', activeIcon: 'grid' },
   { key: 'connect', label: 'ПК', icon: 'laptop-outline', activeIcon: 'laptop' },
@@ -88,12 +88,13 @@ const MainShell: React.FC = () => {
               return (
                 <Pressable
                   key={tab.key}
+                accessibilityRole="tab" accessibilityState={{ selected: isActive }}
                   onPress={() => handleSelectTab(tab.key)}
                   style={[styles.dockItem, isActive && styles.dockItemActive]}
                 >
                   <Ionicons
                     name={isActive ? tab.activeIcon : tab.icon}
-                    size={18}
+                    size={22}
                     color={isActive ? COLORS.bg : COLORS.textMuted}
                   />
                   <Text
@@ -119,13 +120,14 @@ const MainShell: React.FC = () => {
             return (
               <Pressable
                 key={tab.key}
+                accessibilityRole="tab" accessibilityState={{ selected: isActive }}
                 onPress={() => handleSelectTab(tab.key)}
-                style={styles.tabItem}
+                style={[styles.tabItem, isActive && styles.tabSelected]}
               >
                 <Ionicons
                   name={isActive ? tab.activeIcon : tab.icon}
-                  size={19}
-                  color={isActive ? COLORS.textPrimary : COLORS.textMuted}
+                  size={21}
+                  color={isActive ? '#E9B29A' : COLORS.textMuted}
                 />
                 <Text
                   style={[styles.tabLabel, isActive && styles.tabLabelActive]}
@@ -167,9 +169,9 @@ const styles = StyleSheet.create({
   },
   floatingDock: {
     flexDirection: 'row',
-    backgroundColor: '#121215',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#242429',
+    borderColor: COLORS.borderLight,
     borderRadius: 22,
     padding: 4,
     gap: 2,
@@ -179,15 +181,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    paddingVertical: 6,
+    paddingVertical: 9,
     borderRadius: 17,
   },
   dockItemActive: {
-    backgroundColor: COLORS.textPrimary,
+    backgroundColor: '#E9B29A',
   },
   dockLabel: {
     color: COLORS.textMuted,
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '500',
   },
   dockLabelActive: {
@@ -207,15 +209,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    paddingVertical: 2,
+    paddingVertical: 9,
   },
+  tabSelected: { backgroundColor: COLORS.surfacePressed, borderRadius: 12 },
   tabLabel: {
     color: COLORS.textMuted,
-    fontSize: 9.5,
+    fontSize: 10,
     fontWeight: '500',
   },
   tabLabelActive: {
-    color: COLORS.textPrimary,
+    color: '#E9B29A',
     fontWeight: '600',
   },
 });
