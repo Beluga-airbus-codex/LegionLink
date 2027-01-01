@@ -12,6 +12,10 @@ export interface IslandPayload {
   pingMs: number;
   transport: string;
   connected: boolean;
+  muted?: boolean;
+  lanUrl?: string;
+  remoteUrl?: string;
+  token?: string;
 }
 
 interface NativeLegionIsland {

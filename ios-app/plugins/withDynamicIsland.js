@@ -11,7 +11,12 @@ const WIDGET_TARGET_NAME = 'LegionLinkWidget';
 const ACTIVITY_ATTRIBUTES_SWIFT = `import Foundation
 #if canImport(ActivityKit)
 import ActivityKit
+#endif
+#if canImport(AppIntents)
+import AppIntents
+#endif
 
+#if canImport(ActivityKit)
 @available(iOS 16.1, *)
 public struct LegionActivityAttributes: ActivityAttributes {
   public struct ContentState: Codable, Hashable {
@@ -26,6 +31,7 @@ public struct LegionActivityAttributes: ActivityAttributes {
     public var pingMs: Int
     public var transport: String
     public var connected: Bool
+    public var muted: Bool
 
     public init(
       hostName: String,
@@ -38,7 +44,8 @@ public struct LegionActivityAttributes: ActivityAttributes {
       batteryPercent: Int,
       pingMs: Int,
       transport: String,
-      connected: Bool
+      connected: Bool,
+      muted: Bool = false
     ) {
       self.hostName = hostName
       self.mode = mode
@@ -51,13 +58,158 @@ public struct LegionActivityAttributes: ActivityAttributes {
       self.pingMs = pingMs
       self.transport = transport
       self.connected = connected
+      self.muted = muted
     }
   }
 
   public var deviceId: String
+  public var lanUrl: String
+  public var remoteUrl: String
+  public var token: String
 
-  public init(deviceId: String) {
+  public init(
+    deviceId: String,
+    lanUrl: String = "",
+    remoteUrl: String = "",
+    token: String = ""
+  ) {
     self.deviceId = deviceId
+    self.lanUrl = lanUrl
+    self.remoteUrl = remoteUrl
+    self.token = token
+  }
+}
+#endif
+
+#if canImport(ActivityKit) && canImport(AppIntents)
+@available(iOS 17.0, *)
+public struct LegionCommandIntent: LiveActivityIntent {
+  public static var title: LocalizedStringResource = "LegionLink Quick Control"
+  public static var description = IntentDescription("Send control command directly from Dynamic Island.")
+
+  @Parameter(title: "Action")
+  public var action: String
+
+  @Parameter(title: "Value")
+  public var value: String
+
+  public init() {
+    self.action = ""
+    self.value = ""
+  }
+
+  public init(action: String, value: String = "") {
+    self.action = action
+    self.value = value
+  }
+
+  private static func postCommand(
+    baseUrl: String,
+    bodyData: Data,
+    timeout: TimeInterval
+  ) async -> [String: Any]? {
+    let trimmed = baseUrl.trimmingCharacters(in: CharacterSet(charactersIn: " /"))
+    guard !trimmed.isEmpty, let url = URL(string: "\\(trimmed)/api/command") else {
+      return nil
+    }
+    var req = URLRequest(url: url)
+    req.httpMethod = "POST"
+    req.timeoutInterval = timeout
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    req.httpBody = bodyData
+
+    let cfg = URLSessionConfiguration.ephemeral
+    cfg.timeoutIntervalForRequest = timeout
+    cfg.timeoutIntervalForResource = timeout + 1.0
+    let session = URLSession(configuration: cfg)
+    defer { session.invalidateAndCancel() }
+
+    do {
+      let (data, resp) = try await session.data(for: req)
+      guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
+        return nil
+      }
+      return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    } catch {
+      return nil
+    }
+  }
+
+  public func perform() async throws -> some IntentResult {
+    guard let activity = Activity<LegionActivityAttributes>.activities.first else {
+      return .result()
+    }
+
+    let attrs = activity.attributes
+    guard !attrs.token.isEmpty else {
+      return .result()
+    }
+
+    var params: [String: Any] = [:]
+    if action == "set_power_mode" && !value.isEmpty {
+      params["mode"] = value
+    } else if action == "set_battery_mode" && !value.isEmpty {
+      params["mode"] = value
+    } else if action == "volume_up" || action == "volume_down" {
+      params["step"] = 5
+    }
+
+    let payload: [String: Any] = [
+      "token": attrs.token,
+      "action": action,
+      "params": params,
+    ]
+    guard let bodyData = try? JSONSerialization.data(withJSONObject: payload) else {
+      return .result()
+    }
+
+    // Optimistic instant UI feedback in Dynamic Island
+    var nextState = activity.content.state
+    if action == "set_power_mode" && !value.isEmpty {
+      nextState.mode = value
+      await activity.update(ActivityContent(state: nextState, staleDate: nil))
+    } else if action == "volume_mute" {
+      nextState.muted.toggle()
+      await activity.update(ActivityContent(state: nextState, staleDate: nil))
+    }
+
+    // Try LAN first (fast), then fall back to Internet tunnel URL
+    var response: [String: Any]? = nil
+    if !attrs.lanUrl.isEmpty {
+      response = await Self.postCommand(baseUrl: attrs.lanUrl, bodyData: bodyData, timeout: 1.8)
+    }
+    if response == nil && !attrs.remoteUrl.isEmpty {
+      response = await Self.postCommand(baseUrl: attrs.remoteUrl, bodyData: bodyData, timeout: 4.5)
+    }
+
+    // Sync exact server telemetry back into Dynamic Island immediately
+    if let tel = response?["telemetry"] as? [String: Any] {
+      var synced = activity.content.state
+      if let pwr = tel["power"] as? [String: Any], let m = pwr["power_mode"] as? String {
+        synced.mode = m
+      }
+      if let cpu = tel["cpu"] as? [String: Any] {
+        if let t = cpu["temperature_c"] as? NSNumber { synced.cpuTemp = Int(round(t.doubleValue)) }
+        if let u = cpu["usage_percent"] as? NSNumber { synced.cpuLoad = Int(round(u.doubleValue)) }
+      }
+      if let gpu = tel["gpu"] as? [String: Any] {
+        if let t = gpu["temperature_c"] as? NSNumber { synced.gpuTemp = Int(round(t.doubleValue)) }
+        if let u = gpu["usage_percent"] as? NSNumber { synced.gpuLoad = Int(round(u.doubleValue)) }
+      }
+      if let ram = tel["ram"] as? [String: Any], let p = ram["percent"] as? NSNumber {
+        synced.ramPercent = Int(round(p.doubleValue))
+      }
+      if let bat = tel["battery"] as? [String: Any], let p = bat["percent"] as? NSNumber {
+        synced.batteryPercent = p.intValue
+      }
+      if let aud = tel["audio"] as? [String: Any], let m = aud["muted"] as? NSNumber {
+        synced.muted = m.boolValue
+      }
+      synced.connected = true
+      await activity.update(ActivityContent(state: synced, staleDate: nil))
+    }
+
+    return .result()
   }
 }
 #endif
@@ -86,7 +238,11 @@ class LegionIsland: NSObject {
     batteryPercent: Int,
     pingMs: Int,
     transport: String,
-    connected: Bool
+    connected: Bool,
+    muted: Bool,
+    lanUrl: String,
+    remoteUrl: String,
+    token: String
   ) {
     let hostName = (payload["hostName"] as? String) ?? "Legion PC"
     let mode = (payload["mode"] as? String) ?? "balanced"
@@ -99,7 +255,11 @@ class LegionIsland: NSObject {
     let pingMs = (payload["pingMs"] as? NSNumber)?.intValue ?? 0
     let transport = (payload["transport"] as? String) ?? "LAN"
     let connected = (payload["connected"] as? NSNumber)?.boolValue ?? true
-    return (hostName, mode, cpuTemp, cpuLoad, gpuTemp, gpuLoad, ramPercent, batteryPercent, pingMs, transport, connected)
+    let muted = (payload["muted"] as? NSNumber)?.boolValue ?? false
+    let lanUrl = (payload["lanUrl"] as? String) ?? ""
+    let remoteUrl = (payload["remoteUrl"] as? String) ?? ""
+    let token = (payload["token"] as? String) ?? ""
+    return (hostName, mode, cpuTemp, cpuLoad, gpuTemp, gpuLoad, ramPercent, batteryPercent, pingMs, transport, connected, muted, lanUrl, remoteUrl, token)
   }
 
   @objc func isSupported(
@@ -138,18 +298,32 @@ class LegionIsland: NSObject {
         batteryPercent: p.batteryPercent,
         pingMs: p.pingMs,
         transport: p.transport,
-        connected: p.connected
+        connected: p.connected,
+        muted: p.muted
       )
       let content = ActivityContent(state: state, staleDate: nil)
 
       Task {
+        // Recreate activity if endpoint/token changed so interactive buttons always have fresh credentials
         if let existing = Activity<LegionActivityAttributes>.activities.first {
-          await existing.update(content)
-          resolve(true)
-          return
+          if existing.attributes.lanUrl == p.lanUrl &&
+             existing.attributes.remoteUrl == p.remoteUrl &&
+             existing.attributes.token == p.token {
+            await existing.update(content)
+            resolve(true)
+            return
+          }
+          for old in Activity<LegionActivityAttributes>.activities {
+            await old.end(nil, dismissalPolicy: .immediate)
+          }
         }
         do {
-          let attrs = LegionActivityAttributes(deviceId: p.hostName)
+          let attrs = LegionActivityAttributes(
+            deviceId: p.hostName,
+            lanUrl: p.lanUrl,
+            remoteUrl: p.remoteUrl,
+            token: p.token
+          )
           _ = try Activity<LegionActivityAttributes>.request(
             attributes: attrs,
             content: content,
@@ -185,7 +359,8 @@ class LegionIsland: NSObject {
         batteryPercent: p.batteryPercent,
         pingMs: p.pingMs,
         transport: p.transport,
-        connected: p.connected
+        connected: p.connected,
+        muted: p.muted
       )
       let content = ActivityContent(state: state, staleDate: nil)
 
@@ -243,6 +418,7 @@ RCT_EXTERN_METHOD(stop:(RCTPromiseResolveBlock)resolve
 `;
 
 const WIDGET_SWIFT = `import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -265,11 +441,11 @@ private func modeColor(_ mode: String) -> Color {
 @available(iOS 16.2, *)
 private func modeLabel(_ mode: String) -> String {
   switch mode.lowercased() {
-  case "quiet": return "Quiet"
-  case "performance": return "Turbo"
-  case "extreme": return "Extreme"
-  case "custom": return "Custom"
-  default: return "Balanced"
+  case "quiet": return "Тихий"
+  case "performance": return "Турбо"
+  case "extreme": return "Экстрим"
+  case "custom": return "Свой"
+  default: return "Баланс"
   }
 }
 
@@ -285,7 +461,7 @@ struct LegionLinkLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: LegionActivityAttributes.self) { context in
       let s = context.state
-      VStack(spacing: 8) {
+      VStack(spacing: 7) {
         HStack {
           HStack(spacing: 6) {
             Circle()
@@ -302,15 +478,19 @@ struct LegionLinkLiveActivity: Widget {
             .foregroundColor(Color(white: 0.65))
         }
 
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
           metricPill(title: "CPU", value: s.cpuTemp > 0 ? "\\(s.cpuTemp)°" : "\\(s.cpuLoad)%", sub: "\\(s.cpuLoad)%", tint: tempColor(s.cpuTemp))
           metricPill(title: "GPU", value: s.gpuTemp > 0 ? "\\(s.gpuTemp)°" : "\\(s.gpuLoad)%", sub: "\\(s.gpuLoad)%", tint: tempColor(s.gpuTemp))
           metricPill(title: "RAM", value: "\\(s.ramPercent)%", sub: "ОЗУ", tint: .white)
           metricPill(title: "BAT", value: "\\(s.batteryPercent)%", sub: "АКБ", tint: Color(red: 0.19, green: 0.64, blue: 0.42))
         }
+
+        if #available(iOS 17.0, *) {
+          interactiveControls(state: s)
+        }
       }
-      .padding(.horizontal, 14)
-      .padding(.vertical, 12)
+      .padding(.horizontal, 13)
+      .padding(.vertical, 11)
       .activityBackgroundTint(Color(red: 0.06, green: 0.06, blue: 0.07))
       .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
@@ -328,7 +508,7 @@ struct LegionLinkLiveActivity: Widget {
                 .lineLimit(1)
               Text(modeLabel(s.mode))
                 .font(.system(size: 10, weight: .medium))
-                .foregroundColor(Color(white: 0.6))
+                .foregroundColor(modeColor(s.mode))
             }
           }
           .padding(.leading, 4)
@@ -347,13 +527,18 @@ struct LegionLinkLiveActivity: Widget {
           .padding(.trailing, 4)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          HStack(spacing: 6) {
-            metricPill(title: "CPU", value: s.cpuTemp > 0 ? "\\(s.cpuTemp)°" : "\\(s.cpuLoad)%", sub: "\\(s.cpuLoad)%", tint: tempColor(s.cpuTemp))
-            metricPill(title: "GPU", value: s.gpuTemp > 0 ? "\\(s.gpuTemp)°" : "\\(s.gpuLoad)%", sub: "\\(s.gpuLoad)%", tint: tempColor(s.gpuTemp))
-            metricPill(title: "RAM", value: "\\(s.ramPercent)%", sub: "ОЗУ", tint: .white)
-            metricPill(title: "BAT", value: "\\(s.batteryPercent)%", sub: "АКБ", tint: Color(red: 0.19, green: 0.64, blue: 0.42))
+          VStack(spacing: 6) {
+            HStack(spacing: 5) {
+              metricPill(title: "CPU", value: s.cpuTemp > 0 ? "\\(s.cpuTemp)°" : "\\(s.cpuLoad)%", sub: "\\(s.cpuLoad)%", tint: tempColor(s.cpuTemp))
+              metricPill(title: "GPU", value: s.gpuTemp > 0 ? "\\(s.gpuTemp)°" : "\\(s.gpuLoad)%", sub: "\\(s.gpuLoad)%", tint: tempColor(s.gpuTemp))
+              metricPill(title: "RAM", value: "\\(s.ramPercent)%", sub: "ОЗУ", tint: .white)
+              metricPill(title: "BAT", value: "\\(s.batteryPercent)%", sub: "АКБ", tint: Color(red: 0.19, green: 0.64, blue: 0.42))
+            }
+            if #available(iOS 17.0, *) {
+              interactiveControls(state: s)
+            }
           }
-          .padding(.top, 4)
+          .padding(.top, 2)
         }
       } compactLeading: {
         HStack(spacing: 4) {
@@ -381,24 +566,117 @@ struct LegionLinkLiveActivity: Widget {
     }
   }
 
+  @available(iOS 17.0, *)
+  @ViewBuilder
+  private func interactiveControls(state s: LegionActivityAttributes.ContentState) -> some View {
+    let cur = s.mode.lowercased()
+    VStack(spacing: 5) {
+      // Row 1: Thermal / Power modes
+      HStack(spacing: 5) {
+        modeBtn(key: "quiet", title: "Тихий", active: cur == "quiet")
+        modeBtn(key: "balanced", title: "Баланс", active: cur == "balanced")
+        modeBtn(key: "performance", title: "Турбо", active: cur == "performance")
+        modeBtn(key: "extreme", title: "Экстрим", active: cur == "extreme")
+      }
+      // Row 2: Quick PC Actions
+      HStack(spacing: 5) {
+        actionBtn(
+          action: "volume_mute",
+          icon: s.muted ? "speaker.slash.fill" : "speaker.wave.2.fill",
+          label: s.muted ? "Вкл" : "Мут",
+          tint: s.muted ? Color(red: 0.90, green: 0.28, blue: 0.30) : .white
+        )
+        actionBtn(
+          action: "media_play_pause",
+          icon: "playpause.fill",
+          label: "Пауза",
+          tint: .white
+        )
+        actionBtn(
+          action: "monitor_off",
+          icon: "eye.slash.fill",
+          label: "Экран",
+          tint: .white
+        )
+        actionBtn(
+          action: "system_lock",
+          icon: "lock.fill",
+          label: "Блок",
+          tint: Color(red: 0.90, green: 0.63, blue: 0.05)
+        )
+      }
+    }
+  }
+
+  @available(iOS 17.0, *)
+  @ViewBuilder
+  private func modeBtn(key: String, title: String, active: Bool) -> some View {
+    let c = modeColor(key)
+    Button(intent: LegionCommandIntent(action: "set_power_mode", value: key)) {
+      HStack(spacing: 3) {
+        Circle()
+          .fill(active ? c : Color(white: 0.35))
+          .frame(width: 5, height: 5)
+        Text(title)
+          .font(.system(size: 10, weight: active ? .bold : .medium))
+          .foregroundColor(active ? .white : Color(white: 0.72))
+          .lineLimit(1)
+          .minimumScaleFactor(0.75)
+      }
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 6)
+      .padding(.horizontal, 2)
+      .background(active ? c.opacity(0.24) : Color(white: 0.13))
+      .overlay(
+        RoundedRectangle(cornerRadius: 7)
+          .stroke(active ? c.opacity(0.75) : Color.clear, lineWidth: 1)
+      )
+      .cornerRadius(7)
+    }
+    .buttonStyle(.plain)
+  }
+
+  @available(iOS 17.0, *)
+  @ViewBuilder
+  private func actionBtn(action: String, icon: String, label: String, tint: Color) -> some View {
+    Button(intent: LegionCommandIntent(action: action)) {
+      HStack(spacing: 3) {
+        Image(systemName: icon)
+          .font(.system(size: 9.5, weight: .semibold))
+          .foregroundColor(tint)
+        Text(label)
+          .font(.system(size: 10, weight: .medium))
+          .foregroundColor(.white)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+      }
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, 6)
+      .padding(.horizontal, 2)
+      .background(Color(white: 0.14))
+      .cornerRadius(7)
+    }
+    .buttonStyle(.plain)
+  }
+
   @ViewBuilder
   private func metricPill(title: String, value: String, sub: String, tint: Color) -> some View {
-    VStack(spacing: 1) {
+    VStack(spacing: 0) {
       Text(title)
-        .font(.system(size: 9, weight: .semibold))
+        .font(.system(size: 8.5, weight: .semibold))
         .foregroundColor(Color(white: 0.52))
       Text(value)
-        .font(.system(size: 14, weight: .bold, design: .monospaced))
+        .font(.system(size: 13, weight: .bold, design: .monospaced))
         .foregroundColor(tint)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
       Text(sub)
-        .font(.system(size: 9, weight: .medium, design: .monospaced))
+        .font(.system(size: 8.5, weight: .medium, design: .monospaced))
         .foregroundColor(Color(white: 0.58))
     }
     .frame(maxWidth: .infinity)
-    .padding(.vertical, 5)
-    .background(Color(white: 0.12))
+    .padding(.vertical, 4)
+    .background(Color(white: 0.11))
     .cornerRadius(7)
   }
 }
@@ -436,6 +714,15 @@ const WIDGET_INFO_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
   <string>2</string>
   <key>MinimumOSVersion</key>
   <string>16.2</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>LegionLink Dynamic Island использует локальную сеть для мгновенного управления ПК.</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+    <key>NSAllowsArbitraryLoads</key>
+    <true/>
+  </dict>
   <key>NSExtension</key>
   <dict>
     <key>NSExtensionPointIdentifier</key>
@@ -578,7 +865,7 @@ module.exports = function withDynamicIsland(config) {
       const rootGroupKey = proj.getFirstProject().firstProject.mainGroup;
       proj.addToPbxGroup(widgetGroup.uuid, rootGroupKey);
 
-      // Add Sources and Frameworks build phases to widget target (Swift auto-links SwiftUI/WidgetKit/ActivityKit)
+      // Add Sources and Frameworks build phases to widget target (Swift auto-links SwiftUI/WidgetKit/ActivityKit/AppIntents)
       proj.addBuildPhase(
         [
           `${WIDGET_TARGET_NAME}/LegionActivityAttributes.swift`,

@@ -314,6 +314,80 @@ class LegionLinkServer:
                 self.on_show_window()
             return {"ok": True}
 
+        @self.app.post("/api/command")
+        async def api_command(request: Request) -> dict[str, Any]:
+            """Lightweight HTTP command endpoint for iOS 17+ Dynamic Island LiveActivityIntent buttons."""
+            peer = request.client.host if request.client else "unknown"
+            if peer in ("127.0.0.1", "::1"):
+                cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+                xff = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+                client_ip = cf_ip or xff or peer
+            else:
+                client_ip = peer
+
+            wait_sec = self.rate_limiter.retry_after(client_ip)
+            if wait_sec > 0:
+                return {"ok": False, "message": f"Too many attempts. Wait {wait_sec}s."}
+
+            try:
+                body = await request.json()
+            except Exception:
+                return {"ok": False, "message": "Invalid JSON"}
+
+            if not isinstance(body, dict):
+                return {"ok": False, "message": "Invalid payload"}
+
+            if not self._verify_token(body.get("token")):
+                self.rate_limiter.record_failure(client_ip)
+                self.add_event(f"🛡 Неверный PIN (HTTP Island) от {client_ip}")
+                return {"ok": False, "message": "Unauthorized"}
+
+            self.rate_limiter.reset(client_ip)
+            action = str(body.get("action", "")).strip()[:48]
+            params = body.get("params") if isinstance(body.get("params"), dict) else {}
+
+            # Only allow safe quick-control actions from Live Activity background intents
+            allowed_actions = {
+                "set_power_mode",
+                "set_battery_mode",
+                "set_conservation_mode",
+                "set_legion_feature",
+                "set_spectrum_profile",
+                "set_spectrum_brightness",
+                "volume_mute",
+                "volume_up",
+                "volume_down",
+                "media_play_pause",
+                "media_next",
+                "media_prev",
+                "monitor_off",
+                "system_lock",
+                "system_sleep",
+                "refresh_telemetry",
+            }
+            if action not in allowed_actions:
+                return {"ok": False, "message": f"Action not allowed: {action}"}
+
+            ok, text, extra = await asyncio.to_thread(self._dispatch_command, action, params)
+            self.add_event(f"Dynamic Island: {text}")
+            snapshot = await asyncio.to_thread(self.telemetry.collect, True)
+            if self.tunnel:
+                snapshot["system"]["remote_url"] = self.tunnel.get_public_url()
+            with self._state_lock:
+                self._last_telemetry = snapshot
+            if self.clients:
+                await self._broadcast({
+                    "type": "telemetry",
+                    "timestamp": time.time(),
+                    "data": snapshot,
+                })
+            return {
+                "ok": ok,
+                "message": text,
+                "data": extra,
+                "telemetry": snapshot,
+            }
+
         @self.app.websocket("/ws")
         async def ws_endpoint(websocket: WebSocket) -> None:
             if not self._is_origin_allowed(websocket):

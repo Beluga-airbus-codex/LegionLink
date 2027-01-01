@@ -636,6 +636,18 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const buildIslandPayload = useCallback((): IslandPayload => {
+    const cur = activeProfileRef.current;
+    let lanUrl = '';
+    if (cur?.ip?.trim()) {
+      const host = cur.ip.trim();
+      if (host.startsWith('http://') || host.startsWith('https://')) {
+        lanUrl = host.replace(/\/+$/, '');
+      } else {
+        lanUrl = `http://${host}:${cur.port || 8765}`;
+      }
+    }
+    const remoteUrl = (cur?.remoteUrl || '').trim().replace(/\/+$/, '');
+
     return {
       hostName: hostName || 'Legion PC',
       mode: String(telemetry?.power.power_mode || 'balanced'),
@@ -648,6 +660,10 @@ export const LegionProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       pingMs: Math.round(latencyMs ?? 0),
       transport: activeTransport === 'internet' ? 'WEB' : 'LAN',
       connected: status === 'connected',
+      muted: Boolean(telemetry?.audio.muted),
+      lanUrl,
+      remoteUrl,
+      token: cur?.token?.trim() || '',
     };
   }, [hostName, telemetry, latencyMs, activeTransport, status]);
 
